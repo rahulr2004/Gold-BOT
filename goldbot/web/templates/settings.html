@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="metal-text">Settings</h1><div class="muted">Signal quality, limits and risk – saved instantly, used by the live engine</div></div>
+  <button class="btn primary" id="save">Save settings</button>
+</div>
+<div class="grid g2">
+  <div class="card"><h2>Signal quality</h2>
+    <div class="field"><label>Minimum grade sent to Telegram</label><select id="min_grade"><option value="A+">A+ only (fewest, strongest)</option><option value="A">A and above (recommended)</option><option value="B">B and above (more signals, lower quality)</option></select></div>
+    <div class="field"><label>Maximum signals per day</label><input type="number" min="1" max="20" id="max_signals_per_day"></div>
+    <div class="field"><label>Daily loss limit (R) – stop signals for the day after this loss</label><input type="number" step="0.5" min="0.5" id="daily_loss_limit_r"></div>
+    <div class="field"><label>Signal entry window (minutes)</label><input type="number" min="5" max="120" id="signal_valid_minutes"></div>
+    <div class="field"><label>Quiet hours (IST, no Telegram signals) e.g. 00:00-06:00</label><input id="quiet_hours_ist" placeholder="leave empty for 24/5"></div>
+  </div>
+  <div class="card"><h2>Account & risk</h2>
+    <div class="field"><label>Account balance (USD) – for risk display only</label><input type="number" id="account_balance_usd"></div>
+    <div class="field"><label>Risk per trade (%) – used for suggested lot size</label><input type="number" step="0.25" id="risk_percent"></div>
+    <div class="field"><label>USD → INR rate (for ₹ risk in messages)</label><input type="number" step="0.1" id="usd_inr"></div>
+    <label class="row" style="margin:16px 0;color:var(--text)"><span class="switch"><input type="checkbox" id="paper_mode"><span></span></span> Paper mode – label every signal PAPER (recommended for the first 1–3 months)</label>
+    <label class="row" style="margin:16px 0;color:var(--text)"><span class="switch"><input type="checkbox" id="paused"><span></span></span> Kill switch – pause all new signals</label>
+    <div class="notice">Lot size follows your discipline rule: <b>0.01</b> until 15 disciplined trades, then <b>0.02</b>. It is not changed here on purpose.</div>
+  </div>
+</div>
+<div class="card glow" style="margin-top:16px"><h2>Strategies</h2>
+  <p class="muted">Choose which strategies may send signals. Numbers are backtests from 2013 to Oct 2026 after spread and slippage
+  (avg result per trade in R; 1R = the amount you risk). "With ML" = only setups the machine-learning model approved.</p>
+  <div class="grid g2" style="margin-bottom:12px">
+    <div class="field"><label>Strategy rule – which strategies must trigger?</label>
+      <select id="strategy_mode"><option value="any">ANY – each ON strategy sends its own signal</option>
+      <option value="all">ALL – every ON strategy must agree on BUY/SELL (one combined signal, rare)</option></select></div>
+    <div class="field"><label>ALL rule: the strategies must agree within (15-minute candles)</label>
+      <input type="number" min="1" max="32" id="strategy_window_bars"></div>
+  </div>
+  <p class="dim" style="margin-top:-4px" id="strat-rule-note">With only one strategy ON, ALL and ANY behave the same.</p>
+  <div class="table-wrap"><table id="strats"></table></div>
+</div>
+<div class="card glow" style="margin-top:16px"><h2>Ideas &amp; filters</h2>
+  <p class="muted">Extra checks applied to every strategy setup. A signal is sent only if it passes every idea that is ON.
+  Each Telegram signal lists which ideas were used and what they found. Numbers show the effect on the current system's backtest trades.</p>
+  <div class="grid g2" style="margin-bottom:12px">
+    <div class="field"><label>Idea rule – when is a strategy setup sent?</label>
+      <select id="idea_mode"><option value="all">ALL – every ON idea must pass (strict, fewer signals)</option>
+      <option value="any">ANY – at least one ON idea must pass (more signals)</option></select></div>
+    <div class="field"><label>Max open trades at the same time (several strategies can then signal together)</label>
+      <input type="number" min="1" max="10" id="max_open_trades"></div>
+  </div>
+  <p class="dim" style="margin-top:-4px">News blackout is a safety rule: when ON it always blocks during big news, in both ALL and ANY mode.
+  If several ON strategies trigger on the same candle, each one is sent as its own signal (up to "max open trades" and "max signals per day"),
+  and each message lists the other strategies that fired.</p>
+  <div class="table-wrap"><table id="ideas"></table></div>
+  <p class="dim" id="stats-gen" style="margin-bottom:0"></p>
+</div>
+<div class="card" style="margin-top:16px"><h2>Integrations (.env file)</h2>
+  <p class="muted">API keys are stored in the <code>.env</code> file in the project folder (never in the browser). Edit it and restart the bot.</p>
+  <div class="kv" id="integ"></div>
+  <div class="row" style="margin-top:14px"><button class="btn" id="reload-model">↻ Reload trained model</button></div>
+</div>
+<div class="card" style="margin-top:16px"><h2>Monthly retraining</h2>
+  <p class="muted">Downloads the newest gold data, re-runs the whole strategy tournament and ML training, rebuilds the report and reloads the model. Runs in the background; the bot keeps working.</p>
+  <label class="row" style="margin:12px 0;color:var(--text)"><span class="switch"><input type="checkbox" id="auto_retrain"><span></span></span> Automatic – first weekend of every month (market closed)</label>
+  <div class="kv" id="rt-status" style="margin-bottom:12px"></div>
+  <button class="btn" id="rt-run">🔄 Retrain now</button>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>{% raw %}
+const F = ["strategy_mode", "strategy_window_bars", "idea_mode", "max_open_trades", "min_grade", "max_signals_per_day", "daily_loss_limit_r", "signal_valid_minutes", "quiet_hours_ist", "account_balance_usd", "risk_percent", "usd_inr", "paper_mode", "paused", "auto_retrain"];
+async function rtStatus() { const r = await api("/api/retrain"); const l = r.last || {};
+  $("#rt-status").innerHTML = `<div>Status</div><div>${r.running ? '<span class="spinner"></span> running since ' + esc((r.started || "").slice(11, 16)) + " UTC" : "idle"}</div>
+  <div>Last run</div><div>${l.started ? esc(l.started) + (l.ok ? ' <span class="up">✔</span>' : ' <span class="down">✘</span>') : "never"}</div>
+  <div>Data until</div><div>${esc((l.data_end || "–").slice(0, 10))}</div>`; }
+rtStatus(); setInterval(rtStatus, 30000);
+(async () => {
+  const s = await api("/api/settings");
+  F.forEach(k => { const el = $("#" + k); if (el.type === "checkbox") el.checked = !!s[k]; else el.value = s[k] ?? ""; });
+})();
+$("#save").onclick = async () => {
+  const b = {}; F.forEach(k => { const el = $("#" + k); b[k] = el.type === "checkbox" ? el.checked : el.type === "number" ? Number(el.value) : el.value; });
+  try { await api("/api/settings", { method: "POST", body: b }); toast("Settings saved"); refreshTop(); }
+  catch (e) { toast("Not saved – " + e.message, false); }
+};
+const rcell = m => (m && m.trades) ? `<span class="num ${cls(m.expectancy_r)}">${sgn(m.expectancy_r, 3)}R</span> <span class="dim">· ${m.trades} trades</span>` : '<span class="dim">–</span>';
+async function loadStrats() {
+  const d = await api("/api/strategy_stats");
+  $("#strats").innerHTML = `<tr><th>On</th><th>Strategy</th><th class=r>Signals / month</th><th class=r>Without ML</th><th class=r>With ML</th><th class=r>Since 2024</th></tr>` +
+    d.strategies.map(s => {
+      const nm = s.no_ml || {}, wm = s.with_ml || {};
+      const perMonth = (wm.all && wm.all.trades_per_month) ?? (nm.all && nm.all.trades_per_month);
+      const recent = s.selected ? (wm["2024_latest"] || {}) : (nm["2024_latest"] || {});
+      const badge = s.selected ? '<span class="badge TP2">✔ selected by research</span>' : '<span class="badge SL">not recommended – lost money in testing</span>';
+      return `<tr><td><label class="switch"><input type="checkbox" data-s="${esc(s.strategy)}" data-sel="${s.selected ? 1 : 0}" data-exp="${(nm.all || {}).expectancy_r ?? ""}" ${s.on ? "checked" : ""}><span></span></label></td>
+      <td style="white-space:normal;min-width:260px"><b>${esc(s.strategy.replace(/_/g, " "))}</b> ${badge}<div class="dim">${esc(s.rules)}</div></td>
+      <td class="r num">${fmt(perMonth, 1)}</td><td class="r">${rcell(nm.all)}</td><td class="r">${s.selected ? rcell(wm.all) : '<span class="dim">–</span>'}</td><td class="r">${rcell(recent)}</td></tr>`;
+    }).join("");
+  const sboxes = () => Array.from(document.querySelectorAll("#strats [data-s]"));
+  sboxes().forEach(c => c.onchange = async () => {
+    if (c.checked && c.dataset.sel === "0" && !confirm(`${c.dataset.s.replace(/_/g, " ")} lost money in backtesting (${sgn(Number(c.dataset.exp), 3)}R per trade without ML). Turn it on anyway?`)) { c.checked = false; return; }
+    const on = {}; sboxes().forEach(x => on[x.dataset.s] = x.checked);
+    if (!Object.values(on).some(Boolean)) { c.checked = true; toast("Keep at least one strategy on", false); return; }
+    await api("/api/settings", { method: "POST", body: { strategy_on: on, disabled_strategies: [] } }); toast("Strategies updated");
+  });
+
+  $("#ideas").innerHTML = `<tr><th>On</th><th>Idea</th><th class=r>With it (2013→)</th><th class=r>Without it</th><th class=r>With it since 2024</th><th class=r>Without since 2024</th><th class=r>Trades kept</th></tr>` +
+    d.ideas.map(i => {
+      const st = i.stats || {}, w = st.with || {}, wo = st.without || {};
+      const kept = i.key === "ml_filter" ? ((w.all && wo.all && wo.all.trades) ? Math.round(100 * w.all.trades / wo.all.trades) + "%" : "–")
+                  : (st.kept_pct != null ? Math.round(100 * st.kept_pct) + "%" : "–");
+      return `<tr><td><label class="switch"><input type="checkbox" data-i="${i.key}" ${i.on ? "checked" : ""}><span></span></label></td>
+      <td style="white-space:normal;min-width:260px"><b>${esc(i.label)}</b>${i.default ? ' <span class="dim">(on by default)</span>' : ""}<div class="dim">${esc(i.desc)}</div></td>
+      <td class="r">${rcell(w.all)}</td><td class="r">${rcell(wo.all)}</td><td class="r">${rcell(w["2024_latest"])}</td><td class="r">${rcell(wo["2024_latest"])}</td><td class="r num">${kept}</td></tr>`;
+    }).join("");
+  $("#stats-gen").textContent = d.stats_generated ? `Backtest numbers generated ${d.stats_generated}. News blackout is not backtested separately (the backtest always skips news times).` : "Backtest numbers not generated yet – run scripts/idea_stats.py.";
+  const iboxes = () => Array.from(document.querySelectorAll("#ideas [data-i]"));
+  iboxes().forEach(c => c.onchange = async () => {
+    if (!c.checked && c.dataset.i === "ml_filter" && !confirm("Without the ML filter every strategy setup is sent, even ones the model rates poorly. In backtests this lost money. Turn it off anyway?")) { c.checked = true; return; }
+    if (!c.checked && c.dataset.i === "news" && !confirm("Signals may then arrive right before CPI / NFP / Fed news, when spreads widen and prices jump. Turn the news blackout off?")) { c.checked = true; return; }
+    const on = {}; iboxes().forEach(x => on[x.dataset.i] = x.checked);
+    await api("/api/settings", { method: "POST", body: { ideas: on } }); toast("Ideas updated");
+  });
+}
+loadStrats();
+["strategy_mode", "strategy_window_bars", "idea_mode", "max_open_trades"].forEach(id => $("#" + id).addEventListener("change", async () => {
+  const el = $("#" + id), v = el.type === "number" ? Number(el.value) : el.value;
+  try { await api("/api/settings", { method: "POST", body: { [id]: v } }); toast({ idea_mode: `Idea rule: ${String(v).toUpperCase()}`, strategy_mode: `Strategy rule: ${String(v).toUpperCase()}`,
+             max_open_trades: `Max open trades: ${v}`, strategy_window_bars: `ALL window: ${v} candles (${v * 15} min)` }[id]); }
+  catch (e) { toast("Not saved – " + e.message, false); }
+}));
+$("#rt-run").onclick = async () => { const r = await api("/api/retrain", { method: "POST" }); toast(r.message, r.started); rtStatus(); };
+$("#reload-model").onclick = async () => { const r = await api("/api/reload_model", { method: "POST" }); toast(r.ready ? "Model loaded: " + r.cfg.model : "Model not found", r.ready); };
+document.addEventListener("status", e => { const s = e.detail;
+  $("#integ").innerHTML = `<div>Telegram bot (TELEGRAM_BOT_TOKEN)</div><div>${s.telegram_running ? '<span class="up">connected</span>' : '<span class="down">not connected</span>'}</div>
+  <div>AI (GEMINI_API_KEY / GROQ_API_KEY)</div><div>${s.ai ? '<span class="up">configured</span>' : '<span class="warn">missing</span>'}</div>
+  <div>Live data source (DATA_PROVIDER)</div><div>${esc(s.source)}</div><div>Model</div><div>${s.model_ready ? esc(s.model.model) + " · trained until " + esc(s.model.trained_until) : "not trained"}</div>`; });
+{% endraw %}</script>
+{% endblock %}

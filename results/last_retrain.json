@@ -1,0 +1,49 @@
+{
+  "started": "2026-12-05 12:00",
+  "ok": true,
+  "data_end": "2026-11-13 21:45:00",
+  "selected": [
+    "sma_pullback"
+  ],
+  "thresholds": {
+    "A+": 0.53,
+    "A": 0.47,
+    "B": 0.43
+  },
+  "experimental": false,
+  "oos_trades": 205,
+  "oos_expectancy_r": 0.0882,
+  "oos_profit_factor": 1.185,
+  "fresh": {
+    "trades": 13,
+    "trades_per_month": 1.48,
+    "win_rate": 0.2308,
+    "tp1_hit_rate": 0.2308,
+    "profit_factor": 0.299,
+    "expectancy_r": -0.5406,
+    "total_r": -7.03,
+    "avg_win_r": 0.999,
+    "avg_loss_r": -1.003,
+    "max_dd_r": 9.53,
+    "max_dd_pct_at_risk": 9.53,
+    "return_pct_at_risk": -7.03,
+    "longest_losing_streak": 6,
+    "sharpe_daily": -8.74,
+    "profitable_months_pct": 0.2857,
+    "profitable_days_pct": 0.25,
+    "profitable_years": 0,
+    "years": 1,
+    "worst_day_r": -2.01,
+    "best_day_r": 2.0,
+    "worst_month_r": -3.01,
+    "yearly_r": {
+      "2026": -7.03
+    },
+    "outcomes": {
+      "SL": 0.7692,
+      "TP1_BE": 0.1538,
+      "TP2": 0.0769
+    }
+  },
+  "minutes": 31.5
+}

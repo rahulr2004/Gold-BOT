@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="metal-text">Discipline Tracker</h1><div class="muted">Results don't count – discipline does. 15 disciplined trades at 0.01 lot before moving to 0.02.</div></div>
+</div>
+<div class="grid g-main" style="margin-bottom:16px">
+  <div class="card glow"><h2>Scale-up progress</h2>
+    <div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="value num metal-text" style="font-size:36px;font-weight:700" id="count">0 / 15</span><span class="pill gold" id="lot">Lot 0.01</span></div>
+    <div class="progress"><div id="bar" style="width:0%"></div></div>
+    <p class="muted" id="left" style="margin-bottom:0"></p></div>
+  <div class="card"><h2>A trade counts as disciplined when</h2>
+    <ul class="reasons"><li>Entry is based on a chart setup (bot signal)</li><li>Stop loss placed immediately</li><li>Stop loss respected</li><li>No revenge trading</li><li>No impulsive doubling or scaling</li></ul>
+    <p class="dim" style="font-size:12px">Tap <b>✅ Took it</b> under a Telegram signal. When the trade closes the bot asks 4 yes/no questions and updates this count.</p></div>
+</div>
+<div class="card"><h2>Logged trades</h2><div class="table-wrap"><table id="tbl"></table></div></div>
+{% endblock %}
+{% block scripts %}
+<script>{% raw %}
+(async () => {
+  const d = await api("/api/discipline"), n = d.disciplined, left = Math.max(0, 15 - n);
+  $("#count").textContent = `${n} / 15`; $("#bar").style.width = Math.min(100, 100 * n / 15) + "%";
+  $("#lot").textContent = left ? "Lot 0.01" : "Lot 0.02 unlocked";
+  $("#left").innerHTML = left ? `<b>${left}</b> disciplined trades remaining before scale-up. Rule breaks logged: ${d.broken}.` : "Scale-up rule completed – 0.02 lot allowed. Keep the same discipline.";
+  if (!d.owners.length) $("#left").innerHTML += `<br><span class="warn">Connect your own Telegram (Telegram Manager → invite with "This is me") so your trades are counted here.</span>`;
+  const yn = v => v === null || v === undefined ? "–" : v ? '<span class="up">yes</span>' : '<span class="down">no</span>';
+  $("#tbl").innerHTML = "<tr><th>Signal</th><th>Time</th><th>Took</th><th>SL placed</th><th>SL respected</th><th>No revenge</th><th>No size increase</th><th>Counted</th><th class=r>Result</th></tr>" +
+    d.rows.map(r => `<tr><td>#${r.signal_id} ${r.side > 0 ? "BUY" : r.side < 0 ? "SELL" : ""} ${esc(r.grade || "")}</td><td class="dim">${(r.sig_time || r.ts).slice(0, 16)}</td><td>${r.took ? "✅" : "⏭"}</td>
+    <td>${yn(r.sl_placed)}</td><td>${yn(r.sl_respected)}</td><td>${yn(r.no_revenge)}</td><td>${yn(r.no_size_increase)}</td><td>${r.took ? yn(r.disciplined) : "–"}</td>
+    <td class="r num ${cls(r.result_r)}">${r.result_r === null || r.result_r === undefined ? "–" : sgn(r.result_r) + "R"}</td></tr>`).join("") || "<tr><td colspan=9 class=muted>Nothing logged yet.</td></tr>";
+})();
+{% endraw %}</script>
+{% endblock %}

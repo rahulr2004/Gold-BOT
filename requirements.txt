@@ -1,0 +1,18 @@
+pandas>=2.2
+numpy>=2.0
+pyarrow>=15
+scikit-learn>=1.5
+xgboost>=2.0
+joblib>=1.4
+matplotlib>=3.8
+mplfinance>=0.12.10b0
+fastapi>=0.110
+uvicorn>=0.29
+jinja2>=3.1
+python-multipart>=0.0.9
+itsdangerous>=2.1
+python-dotenv>=1.0
+requests>=2.31
+python-telegram-bot>=21
+# optional, Windows only - live prices from your MetaTrader 5 terminal:
+# MetaTrader5>=5.0.45

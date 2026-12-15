@@ -1,0 +1,26 @@
+{
+  "model": "hist_gbm",
+  "thresholds": {
+    "A+": 0.53,
+    "A": 0.47,
+    "B": 0.43
+  },
+  "selected": [
+    "sma_pullback"
+  ],
+  "min_grade": "A",
+  "params": {
+    "sma_pullback": {
+      "strategy": "sma_pullback",
+      "session": "london",
+      "sl_mult": 1.5,
+      "tp2_r": 3.0,
+      "htf": true,
+      "hold": 32,
+      "entry": "limit"
+    }
+  },
+  "experimental": false,
+  "trained_until": "2026-01-09",
+  "generated": "2026-12-05 12:01"
+}

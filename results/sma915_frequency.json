@@ -1,0 +1,79 @@
+[
+  {
+    "setup": "A. every 9/15 cross, all hours, market entry, no filters (max 50/day)",
+    "per_day": 4.66,
+    "per_month": 100.32,
+    "win_rate": 0.4112,
+    "exp_r": -0.1694,
+    "pf": 0.676,
+    "max_dd_r": 2820.69,
+    "since2024_exp": -0.0621,
+    "trades": 16642
+  },
+  {
+    "setup": "B. every cross, all hours, normal limits (max 5/day, -2R stop)",
+    "per_day": 3.41,
+    "per_month": 73.25,
+    "win_rate": 0.4135,
+    "exp_r": -0.1755,
+    "pf": 0.673,
+    "max_dd_r": 2133.6,
+    "since2024_exp": -0.0612,
+    "trades": 12150
+  },
+  {
+    "setup": "C. London + NY hours only",
+    "per_day": 2.06,
+    "per_month": 44.3,
+    "win_rate": 0.434,
+    "exp_r": -0.1173,
+    "pf": 0.751,
+    "max_dd_r": 877.26,
+    "since2024_exp": -0.0512,
+    "trades": 7348
+  },
+  {
+    "setup": "D. London + NY + 1H/4H trend agree",
+    "per_day": 0.63,
+    "per_month": 13.48,
+    "win_rate": 0.4432,
+    "exp_r": -0.0952,
+    "pf": 0.804,
+    "max_dd_r": 218.8,
+    "since2024_exp": -0.04,
+    "trades": 2236
+  },
+  {
+    "setup": "E. tested settings (London, trend agree, limit entry), no ML",
+    "per_day": 0.24,
+    "per_month": 5.14,
+    "win_rate": 0.4549,
+    "exp_r": -0.0839,
+    "pf": 0.847,
+    "max_dd_r": 84.81,
+    "since2024_exp": -0.0732,
+    "trades": 853
+  },
+  {
+    "setup": "F. tested settings + ML filter grade A (what the bot sends)",
+    "per_day": 0.12,
+    "per_month": 2.61,
+    "win_rate": 0.4699,
+    "exp_r": -0.0369,
+    "pf": 0.931,
+    "max_dd_r": 31.51,
+    "since2024_exp": -0.1214,
+    "trades": 432
+  },
+  {
+    "setup": "G. F + rejection-candle idea ON",
+    "per_day": 0.05,
+    "per_month": 1.14,
+    "win_rate": 0.5026,
+    "exp_r": 0.0592,
+    "pf": 1.12,
+    "max_dd_r": 11.23,
+    "since2024_exp": -0.0918,
+    "trades": 189
+  }
+]

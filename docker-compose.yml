@@ -1,0 +1,15 @@
+services:
+  goldbot:
+    build: .
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      DATA_PROVIDER: twelvedata
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+      - ./results:/app/results
+      - ./reports:/app/reports
+    restart: unless-stopped

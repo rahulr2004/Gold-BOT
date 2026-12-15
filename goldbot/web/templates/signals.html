@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="metal-text">Signals</h1><div class="muted">Every signal the bot sent, tracked automatically until TP2, break-even, stop loss or time exit</div></div>
+</div>
+<div class="grid g4" style="margin-bottom:16px" id="stats"></div>
+<div class="card glow" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><h2>Paper results vs backtest expectation</h2><span class="pill" id="cmp-status"></span></div>
+  <div class="table-wrap"><table id="cmp"></table></div><p class="muted" id="cmp-note" style="margin-bottom:0"></p></div>
+<div class="grid g-main">
+  <div class="card"><div class="table-wrap"><table id="tbl"><thead><tr><th>#</th><th>Time (UTC)</th><th>Side</th><th>Grade</th><th>Strategy</th>
+    <th class=r>Entry</th><th class=r>SL</th><th class=r>TP1</th><th class=r>TP2</th><th>Status</th><th class=r>Result</th></tr></thead><tbody></tbody></table></div>
+    <p class="muted" id="empty" style="display:none">No signals yet. Signals appear here as soon as the live engine sends one.</p></div>
+  <div class="card glow" id="detail"><h2>Signal details</h2><div class="muted">Click a signal to see its chart screenshot, reasons and news.</div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>{% raw %}
+let rows = [];
+function detail(s) {
+  const n = s.news || {};
+  $("#detail").innerHTML = `<div class="sig-head"><span class="side ${s.side > 0 ? "buy" : "sell"}">${s.side > 0 ? "BUY" : "SELL"}</span><span class="grade">${esc(s.grade)}</span>
+    <span class="badge ${s.status}">${s.status}</span><span class="dim">#${s.id} · ${esc(s.mode)}</span></div>
+    ${s.chart ? `<img src="${s.chart}" style="width:100%;border-radius:10px;border:1px solid var(--line)" alt="chart">` : ""}
+    <dl class="levels num" style="margin-top:12px"><dt>Entry zone</dt><dd>${fmt(s.zone_lo)} – ${fmt(s.zone_hi)}</dd><dt>Stop loss</dt><dd class="down">${fmt(s.sl)}</dd>
+    <dt>TP1 / TP2</dt><dd class="up">${fmt(s.tp1)} / ${fmt(s.tp2)}</dd><dt>Risk score</dt><dd>${s.risk}/100</dd><dt>Model confidence</dt><dd>${pct(s.prob, 0)}</dd>
+    <dt>Result</dt><dd class="${cls(s.result_r)}">${s.result_r === null ? "open" : sgn(s.result_r) + "R"}</dd></dl>
+    <h3 style="margin-top:14px">🧠 Why this signal</h3>
+    <div><b>${esc((s.strategy || "").replace(/_/g, " "))}</b>${s.limit ? ' <span class="badge">limit entry</span>' : ""}</div>
+    ${s.rules ? `<div class="dim" style="white-space:normal;margin:4px 0 8px">${esc(s.rules)}</div>` : ""}
+    <div>🤖 ML model: <b>${pct(s.prob, 0)}</b> chance of profit → grade <b>${esc(s.grade)}</b></div>
+    <ul class="reasons" style="list-style:none;padding-left:0">${(s.checks || []).filter(c => c.key !== "ml_filter").map(c =>
+      `<li>${!c.on ? "⚪" : c.ok ? "✅" : "❌"} ${esc(c.label)}${c.on ? ": " + esc(c.detail) : ": off"}</li>`).join("")}</ul>
+    <h3 style="margin-top:14px">Market context</h3><ul class="reasons">${s.reasons.slice(1).filter(r => !r.startsWith("ML model")).map(r => `<li>${esc(r)}</li>`).join("")}</ul>
+    <h3 style="margin-top:14px">News at signal time</h3><ul class="reasons">${(n.factors || []).map(f => `<li>${esc(f)}</li>`).join("")}
+    ${(n.headlines || []).map(h => `<li>[${h.sentiment}] ${esc(h.title)}</li>`).join("")}${(n.upcoming || []).map(e => `<li>⚠️ ${esc(e.title)} (${e.impact}) ${e.time_utc} UTC</li>`).join("")}</ul>`;
+}
+(async () => {
+  const c = await api("/api/compare"), E = c.expected, L = c.live;
+  $("#cmp-status").className = "pill " + (c.status === "ok" ? "ok" : c.status === "warning" ? "bad" : "");
+  $("#cmp-status").innerHTML = `<span class="dot"></span>${{ ok: "On track", warning: "Review needed", collecting: "Collecting data" }[c.status]}`;
+  $("#cmp").innerHTML = `<tr><th></th><th class=r>Trades</th><th class=r>Win rate</th><th class=r>Expectancy</th><th class=r>Profit factor</th><th class=r>Max drawdown</th></tr>
+    <tr><td>Backtest (out-of-sample, grade ${esc(c.grade || "")})</td><td class="r num">${E.trades ?? "–"}</td><td class="r num">${pct(E.win_rate)}</td><td class="r num">${sgn(E.expectancy_r, 3)}R</td><td class="r num">${fmt(E.profit_factor)}</td><td class="r num">${fmt(E.max_dd_r, 1)}R <span class=dim>(95% worst ${fmt(c.mc_dd_p95, 1)}R)</span></td></tr>
+    <tr><td><b>Your paper / live signals</b></td><td class="r num">${L.trades}</td><td class="r num">${pct(L.win_rate)}</td><td class="r num ${cls(L.expectancy_r)}">${sgn(L.expectancy_r, 3)}R</td><td class="r num">${fmt(L.profit_factor)}</td><td class="r num">${fmt(L.max_dd_r, 1)}R</td></tr>`;
+  $("#cmp-note").textContent = c.note + ` Expected about ${E.trades_per_month ?? "–"} signals per month; losing streaks up to ${c.mc_streak_p95 ?? "–"} are normal.`;
+  rows = await api("/api/signals");
+  const closed = rows.filter(r => r.result_r !== null), tot = closed.reduce((a, r) => a + r.result_r, 0), w = closed.filter(r => r.result_r > 0).length;
+  $("#stats").innerHTML = [["Signals", rows.length, ""], ["Closed", closed.length, ""], ["Win rate", closed.length ? Math.round(100 * w / closed.length) + "%" : "–", ""],
+    ["Total", `<span class="${cls(tot)}">${sgn(tot)}R</span>`, "1R = amount risked per trade"]]
+    .map(([l, v, s]) => `<div class="card stat"><div class="label">${l}</div><div class="value num">${v}</div><div class="sub">${s}</div></div>`).join("");
+  if (!rows.length) { $("#empty").style.display = "block"; return; }
+  $("#tbl tbody").innerHTML = rows.map((s, i) => `<tr data-i="${i}" style="cursor:pointer"><td>${s.id}</td><td class="num">${s.created_at.slice(0, 16)}</td>
+    <td class="${s.side > 0 ? "up" : "down"}">${s.side > 0 ? "BUY" : "SELL"}</td><td>${esc(s.grade)}</td><td>${esc(s.strategy)}</td>
+    <td class="r num">${fmt(s.entry)}</td><td class="r num">${fmt(s.sl)}</td><td class="r num">${fmt(s.tp1)}</td><td class="r num">${fmt(s.tp2)}</td>
+    <td><span class="badge ${s.status}">${s.status}</span></td><td class="r num ${cls(s.result_r)}">${s.result_r === null ? "–" : sgn(s.result_r) + "R"}</td></tr>`).join("");
+  $$("#tbl tbody tr").forEach(tr => tr.onclick = () => detail(rows[+tr.dataset.i]));
+  detail(rows[0]);
+})();
+{% endraw %}</script>
+{% endblock %}

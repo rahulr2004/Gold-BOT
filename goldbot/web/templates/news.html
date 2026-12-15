@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="metal-text">News & Factors</h1><div class="muted">What is moving gold: USD calendar, headlines with bullish/bearish tags, dollar and yields</div></div>
+  <button class="btn" id="reload">↻ Refresh</button>
+</div>
+<div class="grid g3" style="margin-bottom:16px" id="factors"></div>
+<div class="grid g-main">
+  <div class="card"><div class="row" style="justify-content:space-between"><h2>Headlines</h2><span id="sent" class="pill"></span></div><div id="heads" class="muted">Loading…</div></div>
+  <div class="card"><h2>USD economic calendar (this week)</h2><div class="table-wrap"><table id="cal"></table></div>
+    <p class="dim" style="font-size:12px">No new signals are sent from 30 min before to 30 min after a high-impact release. Open trades get a warning 30 min before.</p></div>
+</div>
+<div class="card" style="margin-top:16px"><h2>How these factors move gold</h2>
+  <div class="grid g3">
+    <div><h3>US Dollar (DXY)</h3><p class="muted">Gold is priced in dollars. A weaker dollar usually lifts gold; a stronger dollar usually weighs on it.</p></div>
+    <div><h3>Real yields & the Fed</h3><p class="muted">Gold pays no interest. Rising yields or hawkish Fed talk raise the cost of holding gold; rate cuts support it.</p></div>
+    <div><h3>Risk & geopolitics</h3><p class="muted">Wars, crises and banking stress drive safe-haven buying. Calm, risk-on markets can pull money out of gold.</p></div>
+    <div><h3>Inflation (CPI, PCE)</h3><p class="muted">Hot inflation can support gold as a hedge, but if it means more Fed hikes the dollar/yield effect can dominate.</p></div>
+    <div><h3>Jobs (NFP)</h3><p class="muted">Strong jobs → stronger dollar and yields → often negative for gold. Weak jobs → often positive.</p></div>
+    <div><h3>Central banks</h3><p class="muted">Steady central-bank buying (China, India, Poland, Turkey…) gives long-term support but rarely moves 15-minute charts.</p></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>{% raw %}
+async function load() {
+  const n = await api("/api/news"), ic = { bullish: "🟢", bearish: "🔴", neutral: "⚪" };
+  const s = n.sentiment; $("#sent").textContent = `${s.bias} · ${s.bullish} bullish / ${s.bearish} bearish`;
+  $("#heads").innerHTML = n.headlines.map(h => `<div style="padding:8px 0;border-bottom:1px solid rgba(212,175,55,.08)">${ic[h.sentiment]}
+    <a href="${esc(h.link)}" target="_blank" rel="noopener">${esc(h.title)}</a><div class="dim" style="font-size:12px">${esc(h.source)} · ${esc(h.published)}</div></div>`).join("") || "No headlines available.";
+  const now = Date.now() / 1000;
+  $("#cal").innerHTML = "<tr><th>Time (UTC)</th><th>Event</th><th>Impact</th><th class=r>Forecast</th><th class=r>Previous</th></tr>" + n.calendar.map(e =>
+    `<tr style="${e.ts < now ? "opacity:.5" : ""}"><td class=num>${e.time_utc}</td><td>${esc(e.title)}</td><td class="${e.impact === "High" ? "down" : "warn"}">${e.impact}</td>
+    <td class="r num">${esc(e.forecast || "")}</td><td class="r num">${esc(e.previous || "")}</td></tr>`).join("");
+  const v = n.factors.values || {};
+  $("#factors").innerHTML = Object.entries(v).map(([k, x]) => `<div class="card stat"><div class="label">${esc(k)}</div><div class="value num">${fmt(x.last, 2)}</div>
+    <div class="sub ${cls(x.change)}">${sgn(x.change, 3)} (${sgn(x.change_pct)}%)</div></div>`).join("") +
+    (n.factors.notes || []).map(t => `<div class="card"><div class="muted">${esc(t)}</div></div>`).join("");
+}
+$("#reload").onclick = load; load();
+{% endraw %}</script>
+{% endblock %}

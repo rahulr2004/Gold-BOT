@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ 'Set up' if setup else 'Sign in' }} · Gold Forex Trading Bot</title>
+<link rel="icon" href="/static/logo.svg">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/gold.css?v={{ asset_v() }}">
+</head>
+<body>
+<div class="login-wrap">
+  <form class="card glow login" method="post" action="{{ '/setup' if setup else '/login' }}">
+    <img class="logo" src="/static/logo.svg" alt="">
+    <h1 class="metal-text">Gold Forex Trading Bot</h1>
+    <p class="muted" style="margin:0 0 22px">{{ 'Create your admin password (first run)' if setup else 'Admin sign in' }}</p>
+    {% if error %}<div class="notice" style="margin-bottom:14px">{{ error }}</div>{% endif %}
+    <div class="field" style="text-align:left"><label>Username</label>
+      <input name="username" value="{{ username or '' }}" {{ 'readonly' if setup else '' }} autocomplete="username" required></div>
+    <div class="field" style="text-align:left"><label>Password</label>
+      <input name="password" type="password" autocomplete="{{ 'new-password' if setup else 'current-password' }}" required></div>
+    {% if setup %}
+    <div class="field" style="text-align:left"><label>Repeat password</label>
+      <input name="password2" type="password" autocomplete="new-password" required></div>
+    {% endif %}
+    <button class="btn primary" style="width:100%;margin-top:6px">{{ 'Create admin account' if setup else 'Sign in' }}</button>  </form>
+</div>
+</body>
+</html>

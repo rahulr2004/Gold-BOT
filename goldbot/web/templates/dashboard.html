@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="metal-text">Dashboard</h1><div class="muted">Live gold market, today's signal and bot health</div></div>
+  <div class="row"><button class="btn" id="btn-pause">⏸ Pause signals</button><a class="btn primary" href="/chart">Open live chart</a></div>
+</div>
+<div id="warn"></div>
+<div class="grid g4" style="margin-bottom:16px">
+  <div class="card stat"><div class="label">XAU/USD</div><div class="value num metal-text" id="s-price">–</div><div class="sub" id="s-src"></div></div>
+  <div class="card stat"><div class="label">Today</div><div class="value num" id="s-today">–</div><div class="sub" id="s-today-sub"></div></div>
+  <div class="card stat"><div class="label">Live / paper record</div><div class="value num" id="s-rec">–</div><div class="sub" id="s-rec-sub"></div></div>
+  <div class="card stat"><div class="label">Discipline</div><div class="value num" id="s-disc">–</div><div class="sub">disciplined trades before scale-up</div></div>
+</div>
+<div class="grid g-main">
+  <div class="card"><div class="row" style="justify-content:space-between"><h2>XAU/USD · 15 minutes</h2><span class="dim" id="upd"></span></div>
+    <div class="chart-box sm" id="chart"></div>
+    <div class="legend sma-legend" id="sma-legend"></div>
+  </div>
+  <div class="card glow" id="sigcard"><h2>Current signal</h2><div class="muted">No open signal. The bot only sends a signal when every quality check passes – no signal is also a decision.</div></div>
+</div>
+<div class="grid g3" style="margin-top:16px">
+  <div class="card"><h2>Market snapshot</h2><div class="kv num" id="snap"></div></div>
+  <div class="card"><h2>Bot health</h2><div class="kv" id="health"></div></div>
+  <div class="card"><h2>Top news</h2><div id="topnews" class="muted">Loading…</div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>{% raw %}
+if (window.smaLegend) smaLegend(document.getElementById("sma-legend"));
+let chart, series, lines = [];
+function sigCard(s) {
+  if (!s) return;
+  const side = s.side > 0 ? "BUY" : "SELL";
+  $("#sigcard").innerHTML = `<div class="sig-head"><span class="side ${side.toLowerCase()}">${side}</span><span class="grade">${esc(s.grade)}</span>
+    <span class="badge ${s.status}">${s.status}</span><span class="dim">#${s.id} · ${esc(s.mode)}</span></div>
+    <dl class="levels num"><dt>Entry zone</dt><dd>${fmt(s.zone_lo)} – ${fmt(s.zone_hi)}</dd><dt>Stop loss</dt><dd class="down">${fmt(s.sl)}</dd>
+    <dt>TP1</dt><dd class="up">${fmt(s.tp1)}</dd><dt>TP2</dt><dd class="up">${fmt(s.tp2)}</dd>
+    <dt>Risk score</dt><dd>${s.risk}/100</dd><dt>Model confidence</dt><dd>${pct(s.prob, 0)}</dd><dt>Lot · risk</dt><dd>${s.lot} · $${fmt(s.risk_usd)}</dd></dl>
+    <a class="btn sm" style="margin-top:12px" href="/signals">Details & chart →</a>`;
+}
+let retryT;
+async function load() {
+  clearTimeout(retryT);
+  let b;
+  try { b = await api("/api/bars?n=200"); }
+  catch (e) { chartMessage($("#chart"), "Can't reach the bot – retrying…"); retryT = setTimeout(load, 5000); return; }
+  if (!b.bars.length) { chartMessage($("#chart"), "Loading live gold data…"); retryT = setTimeout(load, 5000); return; }
+  if (b.bars.length && window.LightweightCharts) {
+    if (chart) chart.remove();
+    $("#chart").innerHTML = "";
+    chart = makeChart($("#chart")); series = addCandles(chart, b.bars);
+    series.setMarkers(b.markers.map(m => ({ time: m.time, position: m.side > 0 ? "belowBar" : "aboveBar", color: "#ffd700",
+      shape: m.side > 0 ? "arrowUp" : "arrowDown", text: "#" + m.id })));
+    if (b.levels) for (const [k, c] of [["entry", "#fff"], ["sl", "#d9534f"], ["tp1", "#3fb37f"], ["tp2", "#5fd39f"]])
+      series.createPriceLine({ price: b.levels[k], color: c, lineWidth: 1, lineStyle: 2, title: k.toUpperCase() });
+    chart.timeScale().fitContent();
+    const s = b.snapshot, tr = { 1: '<span class="up">bullish</span>', "-1": '<span class="down">bearish</span>', 0: "neutral" };
+    $("#snap").innerHTML = `<div>Close</div><div>${fmt(s.close)}</div><div>SMA 9 / 15</div><div>${fmt(s.sma9)} / ${fmt(s.sma15)}</div><div>SMA 20 / 50 / 200</div><div>${fmt(s.sma20)} / ${fmt(s.sma50)} / ${fmt(s.sma200)}</div>
+      <div>RSI · ADX</div><div>${fmt(s.rsi, 0)} · ${fmt(s.adx, 0)}</div><div>ATR (15m)</div><div>${fmt(s.atr)}</div>
+      <div>1H · 4H trend</div><div>${tr[s.h1_trend]} · ${tr[s.h4_trend]}</div><div>Prev day H / L</div><div>${fmt(s.pdh)} / ${fmt(s.pdl)}</div>
+      <div>Candidates now</div><div>${b.candidates.length ? b.candidates.map(c => esc(c.strategy) + " " + (c.grade || "below B")).join(", ") : "none"}</div>`;
+  }
+}
+document.addEventListener("status", e => {
+  const s = e.detail;
+  $("#s-price").textContent = fmt(s.price); $("#s-src").textContent = s.source;
+  $("#s-today").innerHTML = `<span class="${cls(s.today.r)}">${sgn(s.today.r)}R</span>`; $("#s-today-sub").textContent = `${s.today.n} signal(s) today`;
+  const rec = s.live_record; $("#s-rec").innerHTML = `<span class="${cls(rec.r)}">${sgn(rec.r)}R</span>`;
+  $("#s-rec-sub").textContent = `${rec.n} closed · ${rec.n ? Math.round(100 * (rec.w || 0) / rec.n) : 0}% wins`;
+  $("#s-disc").textContent = `${s.discipline.disciplined} / 15`;
+  $("#btn-pause").textContent = s.settings.paused ? "▶ Resume signals" : "⏸ Pause signals";
+  sigCard(s.open_signal);
+  $("#upd").textContent = s.last_update ? "updated " + s.last_update.slice(11, 19) + " UTC" : "";
+  $("#health").innerHTML = `<div>Engine</div><div>${esc(s.engine)}</div><div>Model</div><div>${s.model_ready ? '<span class="up">ready</span> (' + esc(s.model.model) + ")" : '<span class="down">not trained</span>'}</div>
+    <div>Strategies</div><div>${(s.model.selected || []).map(esc).join(", ") || "–"}</div><div>Telegram</div><div>${s.telegram_running ? '<span class="up">online</span>' : '<span class="down">offline</span>'}</div>
+    <div>AI assistant</div><div>${s.ai ? '<span class="up">ready</span>' : '<span class="warn">add API key</span>'}</div>
+    <div>Min grade · max/day</div><div>${esc(s.settings.min_grade)} · ${s.settings.max_signals_per_day}</div>`;
+  let w = "";
+  if (s.model.experimental) w += `<div class="notice" style="margin-bottom:14px">⚠️ No strategy fully met the selection bar in testing – signals are marked PAPER/EXPERIMENTAL. See Strategies & Model.</div>`;
+  if (s.error) w += `<div class="notice" style="margin-bottom:14px">${esc(s.error)}</div>`;
+  if (s.telegram_error) w += `<div class="notice" style="margin-bottom:14px">${esc(s.telegram_error)}</div>`;
+  $("#warn").innerHTML = w;
+});
+$("#btn-pause").onclick = async () => { const r = await api("/api/pause", { method: "POST" }); toast(r.paused ? "Signals paused" : "Signals resumed"); refreshTop(); };
+(async () => {
+  await load(); setInterval(load, 60000);
+  try { const n = await api("/api/news"); const ic = { bullish: "🟢", bearish: "🔴", neutral: "⚪" };
+    $("#topnews").innerHTML = n.headlines.slice(0, 6).map(h => `<div style="margin:6px 0">${ic[h.sentiment]} <a href="${esc(h.link)}" target="_blank" rel="noopener">${esc(h.title)}</a></div>`).join("") || "No headlines";
+  } catch (e) { $("#topnews").textContent = "News unavailable"; }
+})();
+{% endraw %}</script>
+{% endblock %}

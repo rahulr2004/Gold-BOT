@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="metal-text">Backtest</h1><div class="muted">Run any strategy on history with realistic costs, the same trade management as the live bot, and Monte Carlo risk</div></div>
+</div>
+<div class="card" style="margin-bottom:16px">
+  <div class="grid g4">
+    <div class="field"><label>Strategy</label><select id="strategy">
+      <option value="london_breakout" selected>London breakout</option><option value="sma_cross">SMA 20/50 crossover</option><option value="sma_pullback">SMA trend pullback</option>
+      <option value="ny_momentum">New York momentum</option><option value="pdhl_breakout">Previous day high/low breakout</option>
+      <option value="sr_rejection">Support/resistance rejection</option><option value="bb_squeeze">Bollinger squeeze</option><option value="range_mr">Range mean reversion</option></select></div>
+    <div class="field"><label>Session</label><select id="session"><option value="lny">London + New York only</option><option value="london">London only (12:30–17:30 IST)</option><option value="overlap">London–NY overlap (17:30–22:30 IST)</option><option value="all">All hours</option></select></div>
+    <div class="field"><label>Min stop (× ATR)</label><select id="sl_mult"><option value="1">1.0</option><option value="1.5" selected>1.5</option><option value="2">2.0</option></select></div>
+    <div class="field"><label>TP2 (R)</label><select id="tp2_r"><option value="1.5">1.5</option><option value="2" selected>2.0</option><option value="2.5">2.5</option><option value="3">3.0</option><option value="0">Auto (3R calm / 2R volatile)</option></select></div>
+    <div class="field"><label>Entry</label><select id="entry"><option value="market">Market (next candle open)</option><option value="limit">Limit (0.15 ATR better, 30 min)</option></select></div>
+    <div class="field"><label>1H + 4H trend confirmation</label><select id="htf"><option value="">Off</option><option value="1">On</option></select></div>
+    <div class="field"><label>Max holding time</label><select id="hold"><option value="16">4 hours</option><option value="32">8 hours</option></select></div>
+    <div class="field"><label>From</label><input type="date" id="start" value="2015-01-01"></div>
+    <div class="field"><label>To</label><input type="date" id="end"></div>
+    <div class="field"><label>Spread ($)</label><input type="number" step="0.05" id="spread" value="0.30"></div>
+    <div class="field"><label>Slippage ($)</label><input type="number" step="0.01" id="slippage" value="0.05"></div>
+    <div class="field"><label>Max signals / day</label><input type="number" id="max_per_day" value="5"></div>
+    <div class="field"><label>Daily loss limit (R)</label><input type="number" step="0.5" id="dll" value="2"></div>
+    <div class="field"><label>Risk per trade (%)</label><input type="number" step="0.25" id="risk_pct" value="1"></div>
+    <div class="field"><label>ML filter</label><select id="use_ml"><option value="">Off (raw strategy)</option><option value="1">On – grade A+ only</option><option value="2">On – grade A and above</option><option value="3">On – grade B and above</option></select></div>
+  </div>
+  <div class="row"><button class="btn primary" id="run">▶ Run backtest</button><button class="btn" id="tested">↺ Load the bot's tested settings</button><span class="dim" id="state"></span></div>
+</div>
+<div id="out" class="hidden">
+  <div class="notice hidden" id="mlwarn" style="margin-bottom:14px"></div>
+  <div class="grid g4" id="kpis" style="margin-bottom:16px"></div>
+  <div class="grid g-main">
+    <div class="card"><h2>Equity curve (R)</h2><div class="chart-box sm" id="eq"></div></div>
+    <div class="card"><h2>Risk</h2><div class="kv num" id="risk"></div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h2>Yearly result (R)</h2><div class="table-wrap" id="years"></div></div>
+  <div class="card" style="margin-top:16px"><h2>Last 200 trades</h2><div class="table-wrap"><table id="trades"></table></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>{% raw %}
+let eqc;
+$("#run").onclick = async () => {
+  const b = {}; for (const k of ["strategy", "session", "sl_mult", "tp2_r", "htf", "hold", "entry", "start", "end", "spread", "slippage", "max_per_day", "dll", "risk_pct"]) b[k] = $("#" + k).value;
+  const ml = $("#use_ml").value; b.use_ml = !!ml; b.min_grade = { 1: "A+", 2: "A", 3: "B" }[ml] || "A";
+  $("#run").disabled = true; $("#state").innerHTML = '<span class="spinner"></span> running (first run loads 15 years of data, ~1 min)…';
+  try {
+    const r = await api("/api/backtest", { method: "POST", body: b }); const m = r.metrics;
+    $("#out").classList.remove("hidden");
+    $("#mlwarn").classList.toggle("hidden", !r.warning); $("#mlwarn").textContent = r.warning;
+    $("#kpis").innerHTML = [["Trades", m.trades, (m.trades_per_month ?? "–") + " / month"], ["Win rate", pct(m.win_rate), "TP1 reached " + pct(m.tp1_hit_rate)],
+      ["Profit factor", fmt(m.profit_factor), "> 1.3 required"], ["Expectancy", sgn(m.expectancy_r, 3) + "R", "avg result per trade"],
+      ["Total", sgn(m.total_r) + "R", sgn(m.return_pct_at_risk) + "% at " + b.risk_pct + "% risk"], ["Max drawdown", fmt(m.max_dd_r) + "R", (m.max_dd_pct_at_risk >= 100 ? "would wipe out the account" : fmt(m.max_dd_pct_at_risk) + "% of account")],
+      ["Losing streak", m.longest_losing_streak, "longest in a row"], ["Profitable months", pct(m.profitable_months_pct, 0), "profitable days " + pct(m.profitable_days_pct, 0)]]
+      .map(([l, v, s]) => `<div class="card stat"><div class="label">${l}</div><div class="value num">${v ?? "–"}</div><div class="sub">${s}</div></div>`).join("");
+    const mc = r.monte_carlo || {};
+    $("#risk").innerHTML = Object.entries({ "Worst day": sgn(m.worst_day_r) + "R", "Best day": sgn(m.best_day_r) + "R", "Worst month": sgn(m.worst_month_r) + "R",
+      "Sharpe (daily)": fmt(m.sharpe_daily), "MC drawdown (95%)": fmt(mc.dd_r_p95) + "R", "MC drawdown (99%)": fmt(mc.dd_r_p99) + "R",
+      "MC losing streak (95%)": mc.losing_streak_p95 ?? "–", "Chance total is negative": pct(mc.prob_total_negative) })
+      .map(([k, v]) => `<div>${k}</div><div>${v}</div>`).join("");
+    $("#years").innerHTML = "<table><tr>" + Object.keys(m.yearly_r || {}).map(y => `<th class=r>${y}</th>`).join("") + "</tr><tr>" +
+      Object.values(m.yearly_r || {}).map(v => `<td class="r num ${cls(v)}">${sgn(v, 1)}</td>`).join("") + "</tr></table>";
+    if (eqc) eqc.chart.remove(); eqc = lineChart($("#eq"), r.equity);
+    $("#trades").innerHTML = "<tr><th>Time</th><th>Side</th><th class=r>Entry</th><th class=r>SL</th><th class=r>TP1</th><th class=r>TP2</th><th>Outcome</th><th class=r>R</th></tr>" +
+      r.trades.slice().reverse().map(t => `<tr><td class=num>${t.time.slice(0, 16)}</td><td class="${t.side > 0 ? "up" : "down"}">${t.side > 0 ? "BUY" : "SELL"}</td>
+      <td class="r num">${fmt(t.entry)}</td><td class="r num">${fmt(t.sl)}</td><td class="r num">${fmt(t.tp1)}</td><td class="r num">${fmt(t.tp2)}</td><td>${t.outcome}</td><td class="r num ${cls(t.r)}">${sgn(t.r)}</td></tr>`).join("");
+    $("#state").textContent = "";
+  } catch (e) { $("#state").textContent = "Error: " + e.message; }
+  $("#run").disabled = false;
+};
+
+$("#tested").onclick = async () => {
+  const d = await api("/api/strategy_stats"), st = d.strategies.find(x => x.strategy === $("#strategy").value);
+  if (!st || !st.params || !st.params.strategy) { toast("No tested settings for this strategy", false); return; }
+  const p = st.params;
+  $("#session").value = p.session; $("#sl_mult").value = String(p.sl_mult); $("#tp2_r").value = p.tp2_r ? String(p.tp2_r) : "0";
+  $("#htf").value = p.htf ? "1" : ""; $("#hold").value = String(p.hold); $("#entry").value = p.entry || "market";
+  toast("Loaded the tested settings for " + p.strategy.replace(/_/g, " "));
+};
+{% endraw %}</script>
+{% endblock %}

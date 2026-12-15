@@ -1,0 +1,619 @@
+{
+  "generated": "2026-12-05 12:31",
+  "strategies": {
+    "sma_pullback": {
+      "selected": true,
+      "params": {
+        "strategy": "sma_pullback",
+        "session": "london",
+        "sl_mult": 1.5,
+        "tp2_r": 3.0,
+        "htf": true,
+        "hold": 32,
+        "entry": "limit"
+      },
+      "no_ml": {
+        "2013_2023": {
+          "trades": 755,
+          "trades_per_month": 5.73,
+          "win_rate": 0.4556,
+          "expectancy_r": -0.0781,
+          "profit_factor": 0.858,
+          "total_r": -58.97,
+          "max_dd_r": 71.53
+        },
+        "2024_latest": {
+          "trades": 219,
+          "trades_per_month": 6.48,
+          "win_rate": 0.4703,
+          "expectancy_r": -0.0082,
+          "profit_factor": 0.984,
+          "total_r": -1.79,
+          "max_dd_r": 14.39
+        },
+        "all": {
+          "trades": 974,
+          "trades_per_month": 5.87,
+          "win_rate": 0.4589,
+          "expectancy_r": -0.0624,
+          "profit_factor": 0.885,
+          "total_r": -60.76,
+          "max_dd_r": 72.04
+        }
+      }
+    },
+    "sma_cross": {
+      "selected": false,
+      "params": {
+        "strategy": "sma_cross",
+        "session": "overlap",
+        "sl_mult": 1.5,
+        "tp2_r": 3.0,
+        "htf": true,
+        "hold": 32,
+        "entry": "market"
+      },
+      "no_ml": {
+        "2013_2023": {
+          "trades": 241,
+          "trades_per_month": 1.85,
+          "win_rate": 0.4772,
+          "expectancy_r": -0.054,
+          "profit_factor": 0.879,
+          "total_r": -13.02,
+          "max_dd_r": 21.99
+        },
+        "2024_latest": {
+          "trades": 50,
+          "trades_per_month": 1.46,
+          "win_rate": 0.42,
+          "expectancy_r": -0.1168,
+          "profit_factor": 0.762,
+          "total_r": -5.84,
+          "max_dd_r": 6.11
+        },
+        "all": {
+          "trades": 291,
+          "trades_per_month": 1.76,
+          "win_rate": 0.4674,
+          "expectancy_r": -0.0648,
+          "profit_factor": 0.858,
+          "total_r": -18.87,
+          "max_dd_r": 22.11
+        }
+      }
+    },
+    "london_breakout": {
+      "selected": false,
+      "params": {
+        "strategy": "london_breakout",
+        "session": "lny",
+        "sl_mult": 1.0,
+        "tp2_r": 3.0,
+        "htf": true,
+        "hold": 32,
+        "entry": "limit"
+      },
+      "no_ml": {
+        "2013_2023": {
+          "trades": 202,
+          "trades_per_month": 1.54,
+          "win_rate": 0.5,
+          "expectancy_r": 0.019,
+          "profit_factor": 1.038,
+          "total_r": 3.84,
+          "max_dd_r": 16.41
+        },
+        "2024_latest": {
+          "trades": 53,
+          "trades_per_month": 1.57,
+          "win_rate": 0.5094,
+          "expectancy_r": 0.0281,
+          "profit_factor": 1.057,
+          "total_r": 1.49,
+          "max_dd_r": 6.73
+        },
+        "all": {
+          "trades": 255,
+          "trades_per_month": 1.54,
+          "win_rate": 0.502,
+          "expectancy_r": 0.0209,
+          "profit_factor": 1.042,
+          "total_r": 5.34,
+          "max_dd_r": 16.41
+        }
+      }
+    },
+    "ny_momentum": {
+      "selected": false,
+      "params": {
+        "strategy": "ny_momentum",
+        "session": "lny",
+        "sl_mult": 1.5,
+        "tp2_r": 0.0,
+        "htf": true,
+        "hold": 16,
+        "entry": "market"
+      },
+      "no_ml": {
+        "2013_2023": {
+          "trades": 360,
+          "trades_per_month": 2.73,
+          "win_rate": 0.4333,
+          "expectancy_r": -0.0838,
+          "profit_factor": 0.795,
+          "total_r": -30.18,
+          "max_dd_r": 39.53
+        },
+        "2024_latest": {
+          "trades": 98,
+          "trades_per_month": 2.87,
+          "win_rate": 0.5612,
+          "expectancy_r": 0.0784,
+          "profit_factor": 1.227,
+          "total_r": 7.68,
+          "max_dd_r": 4.76
+        },
+        "all": {
+          "trades": 458,
+          "trades_per_month": 2.75,
+          "win_rate": 0.4607,
+          "expectancy_r": -0.0491,
+          "profit_factor": 0.876,
+          "total_r": -22.5,
+          "max_dd_r": 39.53
+        }
+      }
+    },
+    "pdhl_breakout": {
+      "selected": false,
+      "params": {
+        "strategy": "pdhl_breakout",
+        "session": "lny",
+        "sl_mult": 1.0,
+        "tp2_r": 3.0,
+        "htf": false,
+        "hold": 32,
+        "entry": "limit"
+      },
+      "no_ml": {
+        "2013_2023": {
+          "trades": 272,
+          "trades_per_month": 2.08,
+          "win_rate": 0.4596,
+          "expectancy_r": -0.0914,
+          "profit_factor": 0.808,
+          "total_r": -24.87,
+          "max_dd_r": 30.9
+        },
+        "2024_latest": {
+          "trades": 71,
+          "trades_per_month": 2.11,
+          "win_rate": 0.5211,
+          "expectancy_r": 0.0383,
+          "profit_factor": 1.097,
+          "total_r": 2.72,
+          "max_dd_r": 8.06
+        },
+        "all": {
+          "trades": 343,
+          "trades_per_month": 2.08,
+          "win_rate": 0.4723,
+          "expectancy_r": -0.0646,
+          "profit_factor": 0.86,
+          "total_r": -22.15,
+          "max_dd_r": 35.49
+        }
+      }
+    },
+    "sr_rejection": {
+      "selected": false,
+      "params": {
+        "strategy": "sr_rejection",
+        "session": "overlap",
+        "sl_mult": 1.0,
+        "tp2_r": 3.0,
+        "htf": true,
+        "hold": 16,
+        "entry": "market"
+      },
+      "no_ml": {
+        "2013_2023": {
+          "trades": 186,
+          "trades_per_month": 1.46,
+          "win_rate": 0.5269,
+          "expectancy_r": -0.0116,
+          "profit_factor": 0.975,
+          "total_r": -2.15,
+          "max_dd_r": 21.84
+        },
+        "2024_latest": {
+          "trades": 52,
+          "trades_per_month": 1.62,
+          "win_rate": 0.4038,
+          "expectancy_r": -0.1753,
+          "profit_factor": 0.702,
+          "total_r": -9.12,
+          "max_dd_r": 14.65
+        },
+        "all": {
+          "trades": 238,
+          "trades_per_month": 1.44,
+          "win_rate": 0.5,
+          "expectancy_r": -0.0473,
+          "profit_factor": 0.903,
+          "total_r": -11.27,
+          "max_dd_r": 35.56
+        }
+      }
+    },
+    "bb_squeeze": {
+      "selected": false,
+      "params": {
+        "strategy": "bb_squeeze",
+        "session": "london",
+        "sl_mult": 1.0,
+        "tp2_r": 3.0,
+        "htf": true,
+        "hold": 16,
+        "entry": "market"
+      },
+      "no_ml": {
+        "2013_2023": {
+          "trades": 235,
+          "trades_per_month": 1.82,
+          "win_rate": 0.4766,
+          "expectancy_r": -0.0444,
+          "profit_factor": 0.909,
+          "total_r": -10.42,
+          "max_dd_r": 17.01
+        },
+        "2024_latest": {
+          "trades": 55,
+          "trades_per_month": 1.61,
+          "win_rate": 0.4,
+          "expectancy_r": -0.2486,
+          "profit_factor": 0.528,
+          "total_r": -13.67,
+          "max_dd_r": 16.03
+        },
+        "all": {
+          "trades": 290,
+          "trades_per_month": 1.75,
+          "win_rate": 0.4621,
+          "expectancy_r": -0.0831,
+          "profit_factor": 0.832,
+          "total_r": -24.1,
+          "max_dd_r": 29.7
+        }
+      }
+    },
+    "range_mr": {
+      "selected": false,
+      "params": {
+        "strategy": "range_mr",
+        "session": "overlap",
+        "sl_mult": 1.0,
+        "tp2_r": 3.0,
+        "htf": false,
+        "hold": 16,
+        "entry": "market"
+      },
+      "no_ml": {
+        "2013_2023": {
+          "trades": 141,
+          "trades_per_month": 1.07,
+          "win_rate": 0.3546,
+          "expectancy_r": -0.3062,
+          "profit_factor": 0.536,
+          "total_r": -43.18,
+          "max_dd_r": 43.18
+        },
+        "2024_latest": {
+          "trades": 84,
+          "trades_per_month": 2.47,
+          "win_rate": 0.5,
+          "expectancy_r": -0.0527,
+          "profit_factor": 0.896,
+          "total_r": -4.43,
+          "max_dd_r": 18.2
+        },
+        "all": {
+          "trades": 225,
+          "trades_per_month": 1.36,
+          "win_rate": 0.4089,
+          "expectancy_r": -0.2116,
+          "profit_factor": 0.648,
+          "total_r": -47.61,
+          "max_dd_r": 56.66
+        }
+      }
+    },
+    "sma9_15_cross": {
+      "selected": false,
+      "params": {
+        "strategy": "sma9_15_cross",
+        "session": "london",
+        "sl_mult": 1.5,
+        "tp2_r": 3.0,
+        "htf": true,
+        "hold": 32,
+        "entry": "limit"
+      },
+      "no_ml": {
+        "2013_2023": {
+          "trades": 667,
+          "trades_per_month": 5.06,
+          "win_rate": 0.4498,
+          "expectancy_r": -0.0868,
+          "profit_factor": 0.843,
+          "total_r": -57.92,
+          "max_dd_r": 61.72
+        },
+        "2024_latest": {
+          "trades": 188,
+          "trades_per_month": 5.51,
+          "win_rate": 0.4734,
+          "expectancy_r": -0.0751,
+          "profit_factor": 0.858,
+          "total_r": -14.12,
+          "max_dd_r": 25.45
+        },
+        "all": {
+          "trades": 855,
+          "trades_per_month": 5.14,
+          "win_rate": 0.455,
+          "expectancy_r": -0.0843,
+          "profit_factor": 0.846,
+          "total_r": -72.04,
+          "max_dd_r": 84.81
+        }
+      }
+    }
+  },
+  "ideas": {
+    "htf_trend": {
+      "without": {
+        "2013_2023": {
+          "trades": 163,
+          "trades_per_month": 1.24,
+          "win_rate": 0.5276,
+          "expectancy_r": 0.0793,
+          "profit_factor": 1.166,
+          "total_r": 12.93,
+          "max_dd_r": 13.58
+        },
+        "2024_latest": {
+          "trades": 42,
+          "trades_per_month": 1.32,
+          "win_rate": 0.5238,
+          "expectancy_r": 0.1225,
+          "profit_factor": 1.256,
+          "total_r": 5.14,
+          "max_dd_r": 9.53
+        },
+        "all": {
+          "trades": 205,
+          "trades_per_month": 1.24,
+          "win_rate": 0.5268,
+          "expectancy_r": 0.0882,
+          "profit_factor": 1.185,
+          "total_r": 18.08,
+          "max_dd_r": 13.58
+        }
+      },
+      "with": {
+        "2013_2023": {
+          "trades": 163,
+          "trades_per_month": 1.24,
+          "win_rate": 0.5276,
+          "expectancy_r": 0.0793,
+          "profit_factor": 1.166,
+          "total_r": 12.93,
+          "max_dd_r": 13.58
+        },
+        "2024_latest": {
+          "trades": 42,
+          "trades_per_month": 1.32,
+          "win_rate": 0.5238,
+          "expectancy_r": 0.1225,
+          "profit_factor": 1.256,
+          "total_r": 5.14,
+          "max_dd_r": 9.53
+        },
+        "all": {
+          "trades": 205,
+          "trades_per_month": 1.24,
+          "win_rate": 0.5268,
+          "expectancy_r": 0.0882,
+          "profit_factor": 1.185,
+          "total_r": 18.08,
+          "max_dd_r": 13.58
+        }
+      },
+      "kept_pct": 1.0
+    },
+    "sr_room": {
+      "without": {
+        "2013_2023": {
+          "trades": 163,
+          "trades_per_month": 1.24,
+          "win_rate": 0.5276,
+          "expectancy_r": 0.0793,
+          "profit_factor": 1.166,
+          "total_r": 12.93,
+          "max_dd_r": 13.58
+        },
+        "2024_latest": {
+          "trades": 42,
+          "trades_per_month": 1.32,
+          "win_rate": 0.5238,
+          "expectancy_r": 0.1225,
+          "profit_factor": 1.256,
+          "total_r": 5.14,
+          "max_dd_r": 9.53
+        },
+        "all": {
+          "trades": 205,
+          "trades_per_month": 1.24,
+          "win_rate": 0.5268,
+          "expectancy_r": 0.0882,
+          "profit_factor": 1.185,
+          "total_r": 18.08,
+          "max_dd_r": 13.58
+        }
+      },
+      "with": {
+        "2013_2023": {
+          "trades": 51,
+          "trades_per_month": 0.4,
+          "win_rate": 0.5294,
+          "expectancy_r": 0.0386,
+          "profit_factor": 1.08,
+          "total_r": 1.97,
+          "max_dd_r": 9.2
+        },
+        "2024_latest": {
+          "trades": 8,
+          "trades_per_month": 0.26,
+          "win_rate": 0.75,
+          "expectancy_r": 0.3649,
+          "profit_factor": 2.452,
+          "total_r": 2.92,
+          "max_dd_r": 1.01
+        },
+        "all": {
+          "trades": 59,
+          "trades_per_month": 0.36,
+          "win_rate": 0.5593,
+          "expectancy_r": 0.0829,
+          "profit_factor": 1.184,
+          "total_r": 4.89,
+          "max_dd_r": 9.2
+        }
+      },
+      "kept_pct": 0.288
+    },
+    "rejection": {
+      "without": {
+        "2013_2023": {
+          "trades": 163,
+          "trades_per_month": 1.24,
+          "win_rate": 0.5276,
+          "expectancy_r": 0.0793,
+          "profit_factor": 1.166,
+          "total_r": 12.93,
+          "max_dd_r": 13.58
+        },
+        "2024_latest": {
+          "trades": 42,
+          "trades_per_month": 1.32,
+          "win_rate": 0.5238,
+          "expectancy_r": 0.1225,
+          "profit_factor": 1.256,
+          "total_r": 5.14,
+          "max_dd_r": 9.53
+        },
+        "all": {
+          "trades": 205,
+          "trades_per_month": 1.24,
+          "win_rate": 0.5268,
+          "expectancy_r": 0.0882,
+          "profit_factor": 1.185,
+          "total_r": 18.08,
+          "max_dd_r": 13.58
+        }
+      },
+      "with": {
+        "2013_2023": {
+          "trades": 132,
+          "trades_per_month": 1.0,
+          "win_rate": 0.5379,
+          "expectancy_r": 0.1054,
+          "profit_factor": 1.226,
+          "total_r": 13.92,
+          "max_dd_r": 12.03
+        },
+        "2024_latest": {
+          "trades": 36,
+          "trades_per_month": 1.13,
+          "win_rate": 0.5556,
+          "expectancy_r": 0.227,
+          "profit_factor": 1.508,
+          "total_r": 8.17,
+          "max_dd_r": 8.53
+        },
+        "all": {
+          "trades": 168,
+          "trades_per_month": 1.01,
+          "win_rate": 0.5417,
+          "expectancy_r": 0.1315,
+          "profit_factor": 1.285,
+          "total_r": 22.09,
+          "max_dd_r": 12.03
+        }
+      },
+      "kept_pct": 0.82
+    }
+  },
+  "ml": {
+    "on": {
+      "2013_2023": {
+        "trades": 163,
+        "trades_per_month": 1.24,
+        "win_rate": 0.5276,
+        "expectancy_r": 0.0793,
+        "profit_factor": 1.166,
+        "total_r": 12.93,
+        "max_dd_r": 13.58
+      },
+      "2024_latest": {
+        "trades": 42,
+        "trades_per_month": 1.32,
+        "win_rate": 0.5238,
+        "expectancy_r": 0.1225,
+        "profit_factor": 1.256,
+        "total_r": 5.14,
+        "max_dd_r": 9.53
+      },
+      "all": {
+        "trades": 205,
+        "trades_per_month": 1.24,
+        "win_rate": 0.5268,
+        "expectancy_r": 0.0882,
+        "profit_factor": 1.185,
+        "total_r": 18.08,
+        "max_dd_r": 13.58
+      }
+    },
+    "off": {
+      "2013_2023": {
+        "trades": 755,
+        "trades_per_month": 5.73,
+        "win_rate": 0.4556,
+        "expectancy_r": -0.0781,
+        "profit_factor": 0.858,
+        "total_r": -58.97,
+        "max_dd_r": 71.53
+      },
+      "2024_latest": {
+        "trades": 219,
+        "trades_per_month": 6.48,
+        "win_rate": 0.4703,
+        "expectancy_r": -0.0082,
+        "profit_factor": 0.984,
+        "total_r": -1.79,
+        "max_dd_r": 14.39
+      },
+      "all": {
+        "trades": 974,
+        "trades_per_month": 5.87,
+        "win_rate": 0.4589,
+        "expectancy_r": -0.0624,
+        "profit_factor": 0.885,
+        "total_r": -60.76,
+        "max_dd_r": 72.04
+      }
+    }
+  }
+}

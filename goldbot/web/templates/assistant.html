@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="metal-text">AI Assistant</h1><div class="muted">Your gold trading mentor – it sees the bot's live data, signals, news and your discipline count</div></div>
+  <button class="btn sm" id="clear">Clear chat</button>
+</div>
+<div class="grid g-main">
+  <div class="card chat">
+    <div class="log" id="log"></div>
+    <form id="f"><textarea id="q" rows="2" placeholder="Ask about the current market, a signal, a strategy, or your trading discipline…"></textarea><button class="btn primary">Send</button></form>
+  </div>
+  <div class="card"><h2>Try asking</h2>
+    <div id="sugg" style="display:flex;flex-direction:column;gap:8px"></div>
+    <p class="dim" style="font-size:12px;margin-top:14px">Uses the free Google Gemini API (Groq as backup). It follows your master prompt: capital protection first, WAIT when unclear, no trade without a stop loss. You can also send chart screenshots to the Telegram bot for analysis.</p>
+    <div id="aistate"></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>{% raw %}
+const S = ["What's moving gold today?", "Explain the latest signal and what would invalidate it.", "Is the market trending or ranging right now? Should I wait?",
+  "Which strategies does the bot use and why?", "How many disciplined trades do I have left before I can use 0.02 lot?", "What high-impact news is coming this week?"];
+$("#sugg").innerHTML = S.map(s => `<button class="btn sm" style="justify-content:flex-start;white-space:normal;text-align:left">${s}</button>`).join("");
+$$("#sugg button").forEach(b => b.onclick = () => { $("#q").value = b.textContent; send(); });
+async function send() {
+  const q = $("#q").value.trim(); if (!q) return; $("#q").value = "";
+  addMsg($("#log"), "user", q); const w = addMsg($("#log"), "assistant", "Thinking…");
+  try { const r = await api("/api/chat", { method: "POST", body: { message: q } }); w.textContent = r.answer; } catch (e) { w.textContent = "Error: " + e.message; }
+  $("#log").scrollTop = $("#log").scrollHeight;
+}
+$("#f").onsubmit = e => { e.preventDefault(); send(); };
+$("#q").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } };
+$("#clear").onclick = async () => { await api("/api/chat/clear", { method: "POST" }); $("#log").innerHTML = ""; };
+document.addEventListener("status", e => { $("#aistate").innerHTML = e.detail.ai ? "" : '<div class="notice" style="margin-top:12px">AI key missing: add GEMINI_API_KEY to the .env file (free at aistudio.google.com/apikey) and restart.</div>'; });
+(async () => { const h = await api("/api/chat"); h.forEach(m => addMsg($("#log"), m.role, m.content));
+  if (!h.length) addMsg($("#log"), "assistant", "Hi Rahul 👋 I'm your gold mentor. I can explain signals, read the market, and keep you disciplined. What would you like to know?"); })();
+{% endraw %}</script>
+{% endblock %}

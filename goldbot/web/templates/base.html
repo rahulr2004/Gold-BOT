@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} · Gold Forex Trading Bot</title>
+<link rel="icon" href="/static/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/gold.css?v={{ asset_v() }}">
+<script src="/static/vendor/lightweight-charts.standalone.production.js"></script>
+<script src="/static/app.js?v={{ asset_v() }}"></script>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><img class="logo" src="/static/logo.svg" alt=""><span class="metal-text">Gold Forex<br>Trading Bot</span></div>
+    <nav class="nav">
+      {% for href, ico, label in [("/", "◆", "Dashboard"), ("/chart", "📈", "Live Chart"), ("/signals", "🎯", "Signals"),
+          ("/history", "🕰", "History"), ("/backtest", "🧪", "Backtest"), ("/model", "🧠", "Strategies & Model"),
+          ("/news", "📰", "News & Factors"), ("/assistant", "✦", "AI Assistant")] %}
+        <a href="{{ href }}" class="{{ 'active' if page == href else '' }}"><span class="ico">{{ ico }}</span>{{ label }}</a>
+      {% endfor %}
+      <div class="sep"></div>
+      {% for href, ico, label in [("/telegram", "✈", "Telegram Manager"), ("/discipline", "🧭", "Discipline"), ("/settings", "⚙", "Settings")] %}
+        <a href="{{ href }}" class="{{ 'active' if page == href else '' }}"><span class="ico">{{ ico }}</span>{{ label }}</a>
+      {% endfor %}
+      <div class="sep"></div>
+      <a href="/report" target="_blank"><span class="ico">📄</span>Full Report</a>
+      <a href="/logout"><span class="ico">⎋</span>Log out</a>
+    </nav>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <button class="btn sm menu-btn" id="menu-btn">☰</button>
+      <div class="ticker"><span class="dim">XAU/USD</span><span class="px num metal-text" id="tp-price">–</span></div>
+      <span class="pill" id="tp-market"><span class="dot"></span>…</span>
+      <span class="pill" id="tp-session"></span>
+      <span class="pill" id="tp-tg"><span class="dot"></span>Telegram</span>
+      <span class="spacer"></span>
+      <span class="dim" id="tp-src" style="font-size:12px"></span>
+      <span class="pill gold" id="tp-mode">…</span>
+    </header>
+    <main class="content">{% block content %}{% endblock %}</main>
+  </div>
+</div>
+{% if page != "/assistant" %}
+<button class="fab" id="fab" title="AI assistant">✦</button>
+<div class="mini-chat" id="mini-chat">
+  <h3 class="metal-text" style="margin:2px 4px 8px">AI Gold Mentor</h3>
+  <div class="log" id="mini-log"><div class="msg assistant">Ask me anything about gold, the latest signal, or your discipline progress.</div></div>
+  <form id="mini-form"><input id="mini-input" placeholder="What is moving gold today?" autocomplete="off"><button class="btn primary">Send</button></form>
+</div>
+{% endif %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

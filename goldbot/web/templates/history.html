@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="metal-text">History</h1><div class="muted">Browse gold price history from the training dataset (2010 onwards)</div></div>
+</div>
+<div class="card" style="margin-bottom:16px">
+  <div class="row">
+    <div><label>From</label><input type="date" id="from" value="2024-01-01"></div>
+    <div><label>To</label><input type="date" id="to"></div>
+    <div><label>Timeframe</label><select id="tf"><option value="15m">15 minutes</option><option value="1h">1 hour</option><option value="4h" selected>4 hours</option><option value="1d">1 day</option></select></div>
+    <div style="align-self:end"><button class="btn primary" id="go">Show chart</button></div>
+    <div class="tabs" style="align-self:end">
+      <button class="btn sm" data-r="2013-01-01|2013-12-31|1d">2013 crash</button><button class="btn sm" data-r="2020-02-01|2020-09-30|4h">2020 COVID</button>
+      <button class="btn sm" data-r="2022-01-01|2022-12-31|1d">2022 rate hikes</button><button class="btn sm" data-r="2024-01-01||1d">2024+ bull run</button></div>
+  </div>
+</div>
+<div class="card"><div class="dim" id="info" style="margin-bottom:8px"></div><div class="chart-box" id="chart"></div>
+  <div class="legend sma-legend" id="sma-legend"></div></div>
+{% endblock %}
+{% block scripts %}
+<script>{% raw %}
+if (window.smaLegend) smaLegend(document.getElementById("sma-legend"));
+let chart;
+async function load() {
+  $("#info").innerHTML = '<span class="spinner"></span> loading…';
+  const r = await api(`/api/history?start=${$("#from").value}&end=${$("#to").value}&tf=${$("#tf").value}`);
+  if (chart) chart.remove(); chart = makeChart($("#chart"));
+  if (r.bars.length) { addCandles(chart, r.bars); chart.timeScale().fitContent(); }
+  $("#info").textContent = r.info;
+}
+$("#go").onclick = load;
+$$("[data-r]").forEach(b => b.onclick = () => { const [a, c, tf] = b.dataset.r.split("|"); $("#from").value = a; $("#to").value = c; $("#tf").value = tf; load(); });
+load();
+{% endraw %}</script>
+{% endblock %}

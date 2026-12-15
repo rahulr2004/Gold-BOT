@@ -1,0 +1,70 @@
+[
+  {
+    "rule": "ALL",
+    "max_open": 1,
+    "trades": 88,
+    "per_day": 0.12,
+    "per_month": 2.62,
+    "win_rate": 0.4318,
+    "exp_r": -0.0799,
+    "pf": 0.858,
+    "total_r": -7.04,
+    "max_dd_r": 11.74,
+    "by_strategy": {
+      "sma9_15_cross": 48,
+      "sma_cross": 20,
+      "london_breakout": 20
+    }
+  },
+  {
+    "rule": "ALL",
+    "max_open": 3,
+    "trades": 91,
+    "per_day": 0.13,
+    "per_month": 2.71,
+    "win_rate": 0.4286,
+    "exp_r": -0.0809,
+    "pf": 0.857,
+    "total_r": -7.36,
+    "max_dd_r": 11.51,
+    "by_strategy": {
+      "sma9_15_cross": 47,
+      "london_breakout": 23,
+      "sma_cross": 21
+    }
+  },
+  {
+    "rule": "ANY",
+    "max_open": 1,
+    "trades": 227,
+    "per_day": 0.31,
+    "per_month": 6.71,
+    "win_rate": 0.4714,
+    "exp_r": -0.0564,
+    "pf": 0.89,
+    "total_r": -12.8,
+    "max_dd_r": 21.89,
+    "by_strategy": {
+      "sma9_15_cross": 144,
+      "london_breakout": 44,
+      "sma_cross": 39
+    }
+  },
+  {
+    "rule": "ANY",
+    "max_open": 3,
+    "trades": 245,
+    "per_day": 0.34,
+    "per_month": 7.25,
+    "win_rate": 0.4571,
+    "exp_r": -0.0845,
+    "pf": 0.841,
+    "total_r": -20.69,
+    "max_dd_r": 27.44,
+    "by_strategy": {
+      "sma9_15_cross": 153,
+      "london_breakout": 48,
+      "sma_cross": 44
+    }
+  }
+]

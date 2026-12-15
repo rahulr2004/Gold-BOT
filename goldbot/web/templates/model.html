@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="metal-text">Strategies & Model</h1><div class="muted">Strategy tournament, ML model comparison, validation and the locked final test – the evidence behind every signal</div></div>
+  <a class="btn primary" href="/report" target="_blank">📄 Open full report</a>
+</div>
+<div id="none" class="notice hidden">No research results yet. Run <code>python scripts/run_research.py</code>.</div>
+<div id="body" class="hidden">
+  <div id="flag"></div>
+  <div class="grid g4" id="kpis" style="margin-bottom:16px"></div>
+  <div class="grid g-main">
+    <div class="card"><h2>Out-of-sample equity (R) – system as it runs live</h2><div class="chart-box sm" id="eq"></div>
+      <h3 style="margin-top:14px">Drawdown (R)</h3><div class="chart-box sm" style="height:160px" id="dd"></div></div>
+    <div class="card"><h2>Locked final test</h2><div class="dim" id="lt-period"></div><div class="kv num" id="locked"></div>
+      <h3 style="margin-top:16px">Monte Carlo (2,000 shuffles)</h3><div class="kv num" id="mc"></div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h2>Strategy tournament leaderboard (in-sample 2010–2021, after costs)</h2><div class="table-wrap"><table id="lb"></table></div></div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h2>ML model comparison (walk-forward, never trained on the year it predicts)</h2><div class="table-wrap"><table id="cmp"></table></div></div>
+    <div class="card"><h2>Calibration – does "70%" really mean 70%?</h2><div class="table-wrap"><table id="cal"></table></div></div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h2>Results by grade (out-of-sample)</h2><div class="table-wrap"><table id="grades"></table></div></div>
+    <div class="card"><h2>Market regimes</h2><div class="table-wrap"><table id="regimes"></table></div></div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h2>Most important features</h2><div id="fi"></div></div>
+    <div class="card"><h2>Monthly results (R)</h2><div class="table-wrap"><table class="heat" id="heat"></table></div></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>{% raw %}
+const mrow = (name, m) => `<tr><td>${name}</td><td class="r num">${m.trades ?? 0}</td><td class="r num">${pct(m.win_rate)}</td><td class="r num">${fmt(m.profit_factor)}</td>
+  <td class="r num ${cls(m.expectancy_r)}">${sgn(m.expectancy_r, 3)}</td><td class="r num ${cls(m.total_r)}">${sgn(m.total_r, 1)}</td><td class="r num">${fmt(m.max_dd_r, 1)}</td></tr>`;
+const mhead = first => `<tr><th>${first}</th><th class=r>Trades</th><th class=r>Win</th><th class=r>PF</th><th class=r>Exp (R)</th><th class=r>Total R</th><th class=r>Max DD</th></tr>`;
+(async () => {
+  const r = await api("/api/research");
+  if (!r || !r.leaderboard) { $("#none").classList.remove("hidden"); return; }
+  $("#body").classList.remove("hidden");
+  if (r.selection_warning) $("#flag").innerHTML = `<div class="notice" style="margin-bottom:16px">⚠️ ${esc(r.selection_warning)}</div>`;
+  const lt = r.locked_test?.system_ml_gradeA || {}, o = r.oos_record_2013_end || {};
+  $("#kpis").innerHTML = [["Selected strategies", (r.strategy_selection.selected || []).join(", "), "best model: " + r.best_model],
+    ["Locked test win rate", pct(lt.win_rate), (lt.trades ?? 0) + " trades, never seen in training"], ["Locked test profit factor", fmt(lt.profit_factor), "expectancy " + sgn(lt.expectancy_r, 3) + "R"],
+    ["Out-of-sample 2013→", sgn(o.total_r, 1) + "R", (o.trades ?? 0) + " trades · max DD " + fmt(o.max_dd_r, 1) + "R"]]
+    .map(([l, v, s]) => `<div class="card stat"><div class="label">${l}</div><div class="value num" style="font-size:19px">${esc(v)}</div><div class="sub">${esc(s)}</div></div>`).join("");
+  $("#lt-period").textContent = r.periods.locked_test;
+  const L = r.locked_test || {};
+  $("#locked").innerHTML = Object.entries({ "Grade A+ only": L["system_ml_gradeA+"], "Grade A and above": L.system_ml_gradeA, "Grade B and above": L.system_ml_gradeB,
+    "Selected strategies, no ML": L.selected_no_ml, "All strategies, no filter": L.all_candidates_no_filter, "Grade A with 2× costs": L.stress_2x_costs_gradeA })
+    .map(([k, m]) => m ? `<div>${k}</div><div class="${cls(m.expectancy_r)}">${m.trades ?? 0} tr · ${sgn(m.expectancy_r, 3)}R/tr · PF ${fmt(m.profit_factor)}</div>` : "").join("");
+  const mc = r.monte_carlo || {};
+  $("#mc").innerHTML = Object.entries({ "Typical worst drawdown": fmt(mc.dd_r_median) + "R", "95% worst drawdown": fmt(mc.dd_r_p95) + "R", "99% worst drawdown": fmt(mc.dd_r_p99) + "R",
+    "95% worst losing streak": mc.losing_streak_p95 ?? "–", "Chance total < 0": pct(mc.prob_total_negative) }).map(([k, v]) => `<div>${k}</div><div>${v}</div>`).join("");
+  $("#lb").innerHTML = `<tr><th>Strategy</th><th>Params</th><th class=r>Trades</th><th class=r>Win</th><th class=r>PF</th><th class=r>Exp (R)</th><th class=r>Val exp</th><th class=r>2× cost exp</th><th class=r>Stable</th><th>Pass</th></tr>` +
+    r.leaderboard.map(x => `<tr><td title="${esc(x.description)}">${esc(x.strategy)}</td><td class=dim>${esc(x.best_params.session)} · sl ${x.best_params.sl_mult} · tp ${x.best_params.tp2_r}</td>
+    <td class="r num">${x.in_sample.trades ?? 0}</td><td class="r num">${pct(x.in_sample.win_rate)}</td><td class="r num">${fmt(x.in_sample.profit_factor)}</td>
+    <td class="r num ${cls(x.in_sample.expectancy_r)}">${sgn(x.in_sample.expectancy_r, 3)}</td><td class="r num ${cls(x.validation.expectancy_r)}">${sgn(x.validation.expectancy_r, 3)}</td>
+    <td class="r num ${cls(x.stress_2x_costs.expectancy_r)}">${sgn(x.stress_2x_costs.expectancy_r, 3)}</td><td class="r num">${pct(x.stability.neighbours_positive_frac, 0)}</td>
+    <td>${x.raw_pass.passed ? '<span class="up">✔</span>' : '<span class="down">✘</span>'}</td></tr>`).join("");
+  $("#cmp").innerHTML = "<tr><th>Model</th><th class=r>AUC 13–21</th><th class=r>AUC 22–23</th><th class=r>Brier</th><th class=r>Base win</th></tr>" +
+    Object.entries(r.model_comparison).map(([k, v]) => `<tr><td>${k === r.best_model ? "★ " : ""}${k}</td><td class="r num">${fmt(v.wf_2013_2021.auc, 3)}</td>
+    <td class="r num">${fmt(v.wf_2022_2023.auc, 3)}</td><td class="r num">${fmt(v.wf_2013_2021.brier, 3)}</td><td class="r num">${pct(v.wf_2013_2021.base_rate)}</td></tr>`).join("");
+  const cal = (r.locked_test || {}).calibration || r.validation.calibration || [];
+  $("#cal").innerHTML = "<tr><th>Model said</th><th class=r>Trades</th><th class=r>Predicted</th><th class=r>Actual win rate</th></tr>" +
+    cal.map(c => `<tr><td class=num>${pct(c.p_from, 0)}–${pct(c.p_to, 0)}</td><td class="r num">${c.n}</td><td class="r num">${pct(c.predicted)}</td><td class="r num">${pct(c.actual_win_rate)}</td></tr>`).join("");
+  $("#grades").innerHTML = mhead("Grade") + Object.entries(r.grade_breakdown_oos || {}).map(([g, m]) => mrow(g + " and above", m)).join("");
+  $("#regimes").innerHTML = mhead("Regime") + Object.entries(r.regimes || {}).map(([g, m]) => mrow(g, m)).join("");
+  const fi = r.feature_importance || [], mx = Math.max(...fi.map(f => f.importance), 1e-9);
+  $("#fi").innerHTML = fi.slice(0, 14).map(f => `<div style="display:grid;grid-template-columns:140px 1fr 60px;gap:8px;align-items:center;margin:5px 0">
+    <span class="muted">${esc(f.feature)}</span><div class="progress" style="height:8px"><div style="width:${Math.max(0, 100 * f.importance / mx)}%"></div></div><span class="num dim">${f.importance.toFixed(4)}</span></div>`).join("");
+  const e = await api("/api/equity");
+  if (e.equity.length) { lineChart($("#eq"), e.equity); lineChart($("#dd"), e.dd, "#d9534f", false); }
+  const yrs = Object.keys(e.monthly);
+  $("#heat").innerHTML = "<tr><th></th>" + [..."JFMAMJJASOND"].map(m => `<th>${m}</th>`).join("") + "<th>Year</th></tr>" + yrs.map(y => {
+    let tot = 0; const cells = [...Array(12)].map((_, i) => { const v = e.monthly[y][i + 1]; if (v !== undefined) tot += v;
+      const a = v === undefined ? 0 : Math.min(1, Math.abs(v) / 8);
+      return `<td style="background:${v === undefined ? "transparent" : v >= 0 ? `rgba(63,179,127,${a})` : `rgba(217,83,79,${a})`}">${v === undefined ? "" : v.toFixed(1)}</td>`; }).join("");
+    return `<tr><th>${y}</th>${cells}<td class="num ${cls(tot)}"><b>${tot.toFixed(1)}</b></td></tr>`; }).join("");
+})();
+{% endraw %}</script>
+{% endblock %}

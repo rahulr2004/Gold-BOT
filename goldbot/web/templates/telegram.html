@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="metal-text">Telegram Manager</h1><div class="muted">Add yourself and friends, choose who receives which alerts, test delivery</div></div>
+  <button class="btn" id="sample">🧪 Send sample signal to me</button>
+</div>
+<div id="tgwarn"></div>
+<div class="grid g3" style="margin-bottom:16px">
+  <div class="card glow"><h2>1 · Invite link / QR</h2>
+    <p class="muted" style="margin-top:0">The person opens the link (or scans the QR) and presses <b>Start</b> – they're added automatically.</p>
+    <div class="field"><label>Name</label><input id="inv-name" placeholder="e.g. Rahul"></div>
+    <label class="row" style="margin-bottom:12px;color:var(--text)"><span class="switch"><input type="checkbox" id="inv-owner"><span></span></span> This is me (admin / owner)</label>
+    <button class="btn primary" id="inv-go">Create invite</button>
+    <div id="inv-out" style="margin-top:14px"></div></div>
+  <div class="card"><h2>2 · Group or channel</h2>
+    <p class="muted" style="margin-top:0">Add the bot to your Telegram group/channel <b>as admin</b>, then create an invite above and send <code>/start TOKEN</code> inside the group – or enter the chat ID here.</p>
+    <div class="field"><label>Name</label><input id="m-name" placeholder="Gold signals channel"></div>
+    <div class="field"><label>Chat ID or @channel</label><input id="m-id" placeholder="-1001234567890 or @mychannel"></div>
+    <div class="field"><label>Type</label><select id="m-kind"><option value="channel">Channel</option><option value="group">Group</option><option value="person">Person</option></select></div>
+    <button class="btn" id="m-go">Add manually</button></div>
+  <div class="card"><h2>Bot</h2><div class="kv" id="botinfo"></div>
+    <p class="dim" style="font-size:12px">Friends only receive Telegram alerts – they cannot open this website. Anyone can leave with /stop.</p></div>
+</div>
+<div class="card" style="margin-bottom:16px"><h2>Recipients</h2><div class="table-wrap"><table id="rec"></table></div></div>
+<div class="grid g2">
+  <div class="card"><h2>Pending invites</h2><div class="table-wrap"><table id="invs"></table></div></div>
+  <div class="card"><h2>Delivery log</h2><div class="table-wrap" style="max-height:340px;overflow:auto"><table id="log"></table></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/vendor/qrcode.min.js"></script>
+<script>{% raw %}
+const ALERTS = [["signal", "Signals"], ["updates", "TP/SL updates"], ["news", "News warnings"], ["briefing", "Briefings"], ["daily", "Daily summary"]];
+async function load() {
+  const d = await api("/api/recipients");
+  $("#tgwarn").innerHTML = d.running ? "" : `<div class="notice" style="margin-bottom:16px">Telegram bot is offline: ${esc(d.error || "add TELEGRAM_BOT_TOKEN and TELEGRAM_BOT_USERNAME to .env and restart")}</div>`;
+  $("#botinfo").innerHTML = `<div>Username</div><div>${d.bot_username ? "@" + esc(d.bot_username) : "–"}</div><div>Status</div><div>${d.running ? '<span class="up">online</span>' : '<span class="down">offline</span>'}</div>
+    <div>Recipients</div><div>${d.recipients.filter(r => r.active).length} active</div>`;
+  $("#rec").innerHTML = "<tr><th>Name</th><th>Type</th><th>Chat ID</th><th>Active</th>" + ALERTS.map(a => `<th>${a[1]}</th>`).join("") + "<th>Last delivery</th><th></th></tr>" +
+    d.recipients.map(r => `<tr data-id="${r.id}"><td>${r.is_owner ? "👑 " : ""}${esc(r.name)}</td><td>${esc(r.kind)}</td><td class="num dim">${esc(r.chat_id)}</td>
+    <td><label class="switch"><input type="checkbox" data-f="active" ${r.active ? "checked" : ""}><span></span></label></td>
+    ${ALERTS.map(a => `<td><label class="switch"><input type="checkbox" data-a="${a[0]}" ${r.alerts[a[0]] ? "checked" : ""}><span></span></label></td>`).join("")}
+    <td class="dim">${r.last_delivery ? (r.last_delivery.ok ? "✔ " : "✘ ") + r.last_delivery.ts.slice(5, 16) : "–"}</td>
+    <td class="row"><button class="btn sm" data-act="test">Test</button><button class="btn sm danger" data-act="del">Remove</button></td></tr>`).join("") +
+    (d.recipients.length ? "" : `<tr><td colspan="11" class="muted">No recipients yet – create an invite for yourself first (tick "This is me").</td></tr>`);
+  $$("#rec tr[data-id]").forEach(tr => {
+    const id = tr.dataset.id, alerts = Object.fromEntries(ALERTS.map(a => [a[0], $(`[data-a=${a[0]}]`, tr).checked]));
+    $("[data-f=active]", tr).onchange = e => api(`/api/recipients/${id}`, { method: "POST", body: { active: e.target.checked ? 1 : 0 } }).then(() => toast("Saved"));
+    $$("[data-a]", tr).forEach(c => c.onchange = () => { alerts[c.dataset.a] = c.checked; api(`/api/recipients/${id}`, { method: "POST", body: { alerts } }).then(() => toast("Saved")); });
+    $("[data-act=test]", tr).onclick = () => api(`/api/recipients/${id}/test`, { method: "POST" }).then(() => toast("Test message sent")).catch(e => toast(e.message, false));
+    $("[data-act=del]", tr).onclick = () => confirm("Remove this recipient?") && api(`/api/recipients/${id}`, { method: "DELETE" }).then(load);
+  });
+  $("#invs").innerHTML = "<tr><th>Name</th><th>Created</th><th>Link</th><th></th></tr>" + d.invites.map(i => `<tr><td>${i.token.startsWith("own_") ? "👑 " : ""}${esc(i.name || "(their Telegram name)")}</td>
+    <td class="dim">${i.created_at.slice(0, 16)}</td><td><a href="${esc(i.link)}" target="_blank">${esc(i.link.slice(0, 42))}…</a></td><td><button class="btn sm danger" data-t="${i.token}">✕</button></td></tr>`).join("");
+  $$("#invs [data-t]").forEach(b => b.onclick = () => api(`/api/invite/${b.dataset.t}`, { method: "DELETE" }).then(load));
+  $("#log").innerHTML = "<tr><th>Time</th><th>Chat</th><th>Kind</th><th>OK</th><th>Error</th></tr>" + d.log.map(l => `<tr><td class="dim">${l.ts.slice(5, 16)}</td><td class=num>${esc(l.chat_id)}</td>
+    <td>${esc(l.kind)}</td><td>${l.ok ? '<span class="up">✔</span>' : '<span class="down">✘</span>'}</td><td class="dim">${esc(l.error || "")}</td></tr>`).join("");
+}
+$("#inv-go").onclick = async () => {
+  const r = await api("/api/invite", { method: "POST", body: { name: $("#inv-name").value, owner: $("#inv-owner").checked } });
+  $("#inv-out").innerHTML = `<div class="notice ok" style="word-break:break-all">Share this link with <b>${esc(r.name || "them")}</b>:<br><a href="${esc(r.link)}" target="_blank">${esc(r.link)}</a>
+    <div class="row" style="margin-top:8px"><button class="btn sm" id="copy">Copy link</button></div></div><div id="qr" style="background:#fff;padding:10px;border-radius:10px;width:fit-content;margin-top:10px"></div>`;
+  if (r.link.startsWith("http")) new QRCode($("#qr"), { text: r.link, width: 160, height: 160 }); else $("#qr").remove();
+  $("#copy").onclick = () => navigator.clipboard.writeText(r.link).then(() => toast("Copied"));
+  load();
+};
+$("#m-go").onclick = () => api("/api/recipients/manual", { method: "POST", body: { name: $("#m-name").value, chat_id: $("#m-id").value, kind: $("#m-kind").value } })
+  .then(() => { toast("Added"); load(); }).catch(e => toast(e.message, false));
+$("#sample").onclick = () => api("/api/test_signal", { method: "POST" }).then(r => toast(r.sent ? `Sample sent to ${r.sent} owner chat(s)` : "No owner chat yet – create an invite with 'This is me' ticked", !!r.sent)).catch(e => toast(e.message, false));
+load();
+{% endraw %}</script>
+{% endblock %}

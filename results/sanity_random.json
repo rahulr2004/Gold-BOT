@@ -1,0 +1,165 @@
+{
+  "description": "Full pipeline on random-walk prices (no real pattern). Expect AUC ~0.5 and no reliable profit.",
+  "model_comparison": {
+    "xgboost": {
+      "wf_2013_2021": {
+        "n": 2351,
+        "base_rate": 0.433,
+        "auc": 0.5126,
+        "log_loss": 0.7115,
+        "brier": 0.2581,
+        "accuracy@0.5": 0.5262,
+        "precision@thr": 0.4429,
+        "selected@thr": 840
+      },
+      "wf_2022_2023": {
+        "n": 568,
+        "base_rate": 0.4296,
+        "auc": 0.5257,
+        "log_loss": 0.6934,
+        "brier": 0.25,
+        "accuracy@0.5": 0.5387,
+        "precision@thr": 0.4416,
+        "selected@thr": 154
+      }
+    },
+    "logreg": {
+      "wf_2013_2021": {
+        "n": 2351,
+        "base_rate": 0.433,
+        "auc": 0.51,
+        "log_loss": 0.7,
+        "brier": 0.2529,
+        "accuracy@0.5": 0.5368,
+        "precision@thr": 0.4476,
+        "selected@thr": 677
+      },
+      "wf_2022_2023": {
+        "n": 568,
+        "base_rate": 0.4296,
+        "auc": 0.5367,
+        "log_loss": 0.685,
+        "brier": 0.2459,
+        "accuracy@0.5": 0.5528,
+        "precision@thr": 0.4405,
+        "selected@thr": 84
+      }
+    }
+  },
+  "locked_test_gradeA": {
+    "trades": 112,
+    "trades_per_month": 4.7,
+    "win_rate": 0.5,
+    "tp1_hit_rate": 0.4375,
+    "profit_factor": 0.875,
+    "expectancy_r": -0.0618,
+    "total_r": -6.92,
+    "avg_win_r": 0.865,
+    "avg_loss_r": -0.988,
+    "max_dd_r": 16.04,
+    "max_dd_pct_at_risk": 16.04,
+    "return_pct_at_risk": -6.92,
+    "longest_losing_streak": 6,
+    "sharpe_daily": -0.97,
+    "profitable_months_pct": 0.2917,
+    "profitable_days_pct": 0.486,
+    "profitable_years": 1,
+    "years": 3,
+    "worst_day_r": -2.04,
+    "best_day_r": 2.0,
+    "worst_month_r": -4.06,
+    "yearly_r": {
+      "2024": -3.15,
+      "2025": -4.75,
+      "2026": 0.98
+    },
+    "outcomes": {
+      "SL": 0.4732,
+      "TP1_BE": 0.2143,
+      "TP1_TIME": 0.1161,
+      "TP2": 0.1071,
+      "TIME": 0.0893
+    }
+  },
+  "oos_record": {
+    "trades": 809,
+    "trades_per_month": 4.9,
+    "win_rate": 0.4512,
+    "tp1_hit_rate": 0.4017,
+    "profit_factor": 0.804,
+    "expectancy_r": -0.1037,
+    "total_r": -83.86,
+    "avg_win_r": 0.943,
+    "avg_loss_r": -0.964,
+    "max_dd_r": 87.26,
+    "max_dd_pct_at_risk": 87.26,
+    "return_pct_at_risk": -83.86,
+    "longest_losing_streak": 12,
+    "sharpe_daily": -1.65,
+    "profitable_months_pct": 0.3558,
+    "profitable_days_pct": 0.4484,
+    "profitable_years": 4,
+    "years": 14,
+    "worst_day_r": -3.05,
+    "best_day_r": 4.0,
+    "worst_month_r": -6.13,
+    "yearly_r": {
+      "2013": -9.53,
+      "2014": 1.02,
+      "2015": -9.83,
+      "2016": -15.46,
+      "2017": -10.72,
+      "2018": 1.34,
+      "2019": 9.55,
+      "2020": 5.99,
+      "2021": -6.13,
+      "2022": -18.89,
+      "2023": -8.0,
+      "2024": -6.93,
+      "2025": -6.21,
+      "2026": -10.04
+    },
+    "outcomes": {
+      "SL": 0.5019,
+      "TP1_BE": 0.1693,
+      "TP2": 0.1199,
+      "TP1_TIME": 0.1125,
+      "TIME": 0.0964
+    }
+  },
+  "all_candidates_no_filter": {
+    "trades": 397,
+    "trades_per_month": 16.46,
+    "win_rate": 0.4584,
+    "tp1_hit_rate": 0.4207,
+    "profit_factor": 0.778,
+    "expectancy_r": -0.1181,
+    "total_r": -46.89,
+    "avg_win_r": 0.904,
+    "avg_loss_r": -0.984,
+    "max_dd_r": 50.8,
+    "max_dd_pct_at_risk": 50.8,
+    "return_pct_at_risk": -46.89,
+    "longest_losing_streak": 8,
+    "sharpe_daily": -2.15,
+    "profitable_months_pct": 0.36,
+    "profitable_days_pct": 0.4126,
+    "profitable_years": 1,
+    "years": 3,
+    "worst_day_r": -3.07,
+    "best_day_r": 3.5,
+    "worst_month_r": -8.68,
+    "yearly_r": {
+      "2024": -25.86,
+      "2025": -21.5,
+      "2026": 0.46
+    },
+    "outcomes": {
+      "SL": 0.5063,
+      "TP1_BE": 0.204,
+      "TP2": 0.1234,
+      "TP1_TIME": 0.0932,
+      "TIME": 0.073
+    }
+  }
+}
